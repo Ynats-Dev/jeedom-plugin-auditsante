@@ -5,6 +5,22 @@ lang: de_DE
 
 # Changelog Audit Santé
 
+# 26/11/2026 - 0.1.1
+
+- Verfolgung über die Zeit: Markierung „Neu“ für seit dem vorherigen Audit aufgetretene Elemente, Filter „Neu“ und Hinweis in der Kopfzeile; Kurve der Bewertung über die letzten 30 Audits; Schaltfläche „Auswirkungsanalyse“, die alles auflistet, was ein Gerät, einen Befehl oder ein Szenario verwendet, bevor man es löscht. Neue Prüfung „Wiederholte Fehler in den Logs“ (Fehler der letzten 24 Stunden, nach Meldung gruppiert).
+- Acht neue Prüfungen. Szenarien: mögliche Schleifen zwischen Szenarien (Start, Variable oder Befehl, der ein anderes auslöst), nie auslösende Zeitpläne (ungültig, unmöglich oder mit vergangenem Jahr), Auslöser auf einem Aktionsbefehl, seit mehr als einer Stunde laufende Szenarien. Geräte und Befehle: eingefrorene Sensoren (Wert empfangen, aber unverändert, einstellbare Frist), unplausible Werte (außerhalb der Grenzen oder defekter DS18B20-Fühler), doppelte Geräte (gleiche Gerätekennung) und Vorhersage bald leerer Batterien anhand ihres Verlaufs.
+- Schaltfläche „Ausschließen“ bei weiteren Prüfungen: ungenutzte benutzerdefinierte Widgets, leere Szenarien, minütlich geplante Szenarien, Geräte ohne Befehl oder sichtbar ohne übergeordnetes Objekt, aktive Plugins ohne Geräte (Widget in Reserve, Regelung, die jede Minute laufen muss, Container-Gerät, Gateway-Plugin...).
+- Nicht gefundene Verweise: Eine Zahl, die direkt an Text grenzt oder mit einer Null beginnt (Hardwarekennung wie `0B11002F#ID#03020#slider#00` in den Befehlen eines Dimmers), wird nicht mehr für einen gelöschten Befehl gehalten.
+- Schaltfläche „Ausschließen“ erweitert auf deaktivierte Plugins, stumme, verwaiste oder im Timeout befindliche Geräte, leere Objekte sowie leere Ansichten und Designs (selten wechselnder Sensor, saisonales Gerät, von der API gelesenes Gerät, im Voraus angelegter Raum...).
+- Absichtlich deaktivierte Szenarien und Geräte: Schaltfläche „Ausschließen“ bei sechs Prüfungen (Szenarien, die nie starten können, nicht mehr starten, deaktivierte Elemente verwenden, von einem deaktivierten Gerät ausgelöst werden, vergessene deaktivierte Szenarien, deaktivierte Geräte). Das Element bleibt separat aufgeführt, zählt nicht mehr in der Bewertung und lässt sich mit einem Klick wieder aufnehmen.
+- Geräte und Befehle, die mit gelöschten Elementen verknüpft sind: Stelle der Referenz (Aktion vor oder nach der Ausführung, Aktion bei Wert, verknüpfter Wert...), direktes Öffnen der erweiterten Befehlskonfiguration und eine Schaltfläche, die die verwaiste Aktion über Jeedom entfernt.
+- Info-Befehl: Eine Aktion vor oder nach der Ausführung, die Jeedom bei diesem Befehlstyp nicht anzeigt, wird als ausgeblendet gemeldet, mit dem Vorgehen (Befehl ohne Änderung speichern oder Schaltfläche „Verwaisten Info-Wert löschen“).
+- Geistergeräte: automatische Korrektur, die die Geräte nicht mehr installierter Plugins samt Befehlen und Verlauf löscht. Geräte deaktivierter Plugins bleiben unberührt.
+- Szenarien, die gelöschte Elemente verwenden: Jeder Verweis zeigt seine Stelle an (Auslöser, Bedingung oder Aktion eines Blocks, und „in ihren Optionen“, wenn er in einem Feld der Aktion steht).
+- Auslöser eines Szenarios im Modus Programmiert, die Jeedom in der Datenbank behält, aber ausblendet und nicht verwendet, werden nicht mehr geprüft.
+- Eine Nummer, die größer ist als die letzte von Jeedom vergebene Kennung (Telegram-Chat-ID, Telefonnummer...), wird nicht mehr als nicht gefundener Verweis gemeldet.
+- Plugin-Reste: Die Namen der Parameter werden angezeigt, und Konfigurationen unter einem Dateipfad oder ohne Plugin-Namen („false“, „null“) werden erklärt.
+
 # 24/11/2026 - 0.1.0
 
 - Erste Version: 42 Prüfungen in 7 Kategorien (defekte Verweise, Szenarien, Geräte, Befehle und Verlauf, Objekte/Ansichten/Designs, Plugins und Aufgaben, Datenbank und Dateien).
@@ -15,3 +31,4 @@ lang: de_DE
 - Plugin-Daten in JSON-Dateien (`data/`), unabhängig von der Jeedom-Datenbank.
 - Bewertung, Note, für eine bestimmte Dauer ignorierte Prüfungen, Kommentare, Diagnosebericht, in Szenarien nutzbares Gerät.
 - Oberfläche und bebilderte Dokumentation auf Französisch, Englisch, Deutsch, Spanisch und Italienisch.
+- Hochladen einer Sicherung vom Computer (.tar.gz, .tgz, .tar oder .zip), ohne Zugriff auf einen Ordner zu geben.

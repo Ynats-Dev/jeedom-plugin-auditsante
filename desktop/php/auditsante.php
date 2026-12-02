@@ -25,6 +25,7 @@ sendVarToJS('saEqLogicId', $auditEqLogic->getId());
 			<?php } ?>
 			<div class="auditsante-spacer"></div>
 			<div class="auditsante-appbar-actions">
+				<a class="auditsante-btn auditsante-btn-ghost auditsante-btn-sm" id="bt_saImpact" title="{{Tout ce qui utilise un équipement, une commande ou un scénario, avant de le supprimer ou de le désactiver}}"><i class="fas fa-project-diagram"></i> <span>{{Analyse d'impact}}</span></a>
 				<a class="auditsante-btn auditsante-btn-ghost auditsante-btn-sm" id="bt_saEquipment" title="{{Équipement de l'audit : commandes, widget, historique}}"><i class="fas fa-cube"></i> <span>{{Équipement}}</span></a>
 				<a class="auditsante-btn auditsante-btn-ghost auditsante-btn-sm" id="bt_saDiagnostic" title="{{Télécharger un rapport de diagnostic à joindre à une demande d'aide (données personnelles masquées)}}"><i class="fas fa-stethoscope"></i> <span>{{Diagnostic}}</span></a>
 				<a class="auditsante-btn auditsante-btn-ghost auditsante-btn-sm eqLogicAction" data-action="gotoPluginConf" title="{{Configuration du plugin}}"><i class="fas fa-wrench"></i> <span>{{Configuration}}</span></a>
@@ -48,6 +49,7 @@ sendVarToJS('saEqLogicId', $auditEqLogic->getId());
 					<div class="auditsante-eyebrow"><i class="fas fa-heartbeat"></i> {{État de santé}}</div>
 					<h2 class="auditsante-verdict" id="sa_verdict">{{Pas encore évalué}}</h2>
 					<p class="auditsante-meta" id="sa_meta"></p>
+					<div class="auditsante-trend" id="sa_trend" style="display:none;"></div>
 					<div class="auditsante-hero-actions">
 						<a class="auditsante-btn auditsante-btn-primary" id="bt_saRunAudit"><i class="fas fa-play"></i> <span>{{Lancer l'audit}}</span></a>
 					</div>
@@ -78,6 +80,7 @@ sendVarToJS('saEqLogicId', $auditEqLogic->getId());
 					<div class="auditsante-spacer"></div>
 					<div class="auditsante-segmented" id="sa_filters">
 						<a data-filter="todo">{{À traiter}} <span class="auditsante-badge" data-count="todo"></span></a>
+						<a data-filter="new" style="display:none;">{{Nouveaux}} <span class="auditsante-badge" data-count="new"></span></a>
 						<a data-filter="pass">{{Rien à signaler}} <span class="auditsante-badge" data-count="pass"></span></a>
 						<a data-filter="info">{{Informations}} <span class="auditsante-badge" data-count="info"></span></a>
 						<a data-filter="ignored">{{Ignorés}} <span class="auditsante-badge" data-count="ignored"></span></a>

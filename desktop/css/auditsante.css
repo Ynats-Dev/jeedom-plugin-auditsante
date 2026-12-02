@@ -780,6 +780,47 @@ a.auditsante-item:hover .auditsante-item-open {
   grid-template-columns: 1fr 1fr;
   gap: 18px;
 }
+/* Élément qu'on peut exclure de l'audit : la ligne (lien) et son bouton côte à côte */
+.auditsante-item-row {
+  display: flex;
+  align-items: stretch;
+}
+.auditsante-item-row > .auditsante-item {
+  flex: 1;
+  min-width: 0;
+}
+.auditsante-item-exclude {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid var(--auditsante-border);
+  background: transparent;
+  color: var(--auditsante-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s var(--auditsante-ease), color 0.18s var(--auditsante-ease);
+}
+.auditsante-item-exclude:hover,
+.auditsante-item-exclude:focus-visible {
+  background: var(--auditsante-surface-strong);
+  color: var(--auditsante-accent);
+}
+.auditsante-excluded h4 {
+  margin: 0 0 6px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--auditsante-muted);
+}
+.auditsante-excluded h4 i {
+  margin-right: 4px;
+}
+.auditsante-excluded .auditsante-items {
+  max-height: 220px;
+}
 .auditsante-explain h4 {
   margin: 0 0 4px !important;
   font-size: 12px !important;
@@ -1354,4 +1395,203 @@ a.auditsante-item:hover .auditsante-item-open {
   display: block;
   margin-top: 6px;
   color: var(--auditsante-muted);
+}
+/* Retrait d'une référence introuvable : vrai bouton, rouge, avec son libellé (correction proposée) */
+.auditsante-item-repair {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-left: 8px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--auditsante-fail) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--auditsante-fail) 10%, transparent);
+  color: var(--auditsante-fail);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s var(--auditsante-ease), color 0.18s var(--auditsante-ease);
+}
+.auditsante-item-repair:hover,
+.auditsante-item-repair:focus-visible {
+  background: var(--auditsante-fail);
+  color: #fff;
+}
+/* « Exclure » et « Réintégrer » : bouton bleu clair, bien visible à droite de l'élément */
+.auditsante-item-row > .auditsante-item-excludable {
+  align-self: center;
+  margin-left: 8px;
+  padding: 6px 12px;
+  border: 1px solid #7cc4f4;
+  border-radius: 8px;
+  background: #e3f2fd;
+  color: #1565c0;
+}
+.auditsante-item-row > .auditsante-item-excludable:hover,
+.auditsante-item-row > .auditsante-item-excludable:focus-visible {
+  background: #7cc4f4;
+  color: #0d3c78;
+}
+
+/* ------------------------- Nouveautés depuis l'audit précédent ------------------------- */
+.auditsante-item-new,
+.auditsante-tag-new {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--auditsante-accent);
+  background: color-mix(in srgb, var(--auditsante-accent) 14%, transparent);
+}
+.auditsante-meta-new {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--auditsante-accent) !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ------------------------------ Évolution de la note ------------------------------ */
+.auditsante-trend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.auditsante-trend-chart {
+  flex: none;
+  overflow: visible;
+}
+.auditsante-trend-line {
+  fill: none;
+  stroke: var(--auditsante-grade-color, var(--auditsante-accent));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.auditsante-trend-hit {
+  fill: transparent;
+  cursor: default;
+}
+.auditsante-trend-dot {
+  fill: var(--auditsante-grade-color, var(--auditsante-accent));
+  stroke: var(--bg-color, #fff);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.auditsante-trend-pt:hover .auditsante-trend-dot,
+.auditsante-trend-pt.is-last .auditsante-trend-dot {
+  opacity: 1;
+}
+.auditsante-trend-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+}
+.auditsante-trend-text b {
+  font-weight: 600;
+}
+.auditsante-trend-text small {
+  color: var(--auditsante-muted);
+}
+.auditsante-trend-up {
+  color: var(--auditsante-pass);
+}
+.auditsante-trend-down {
+  color: var(--auditsante-fail);
+}
+
+/* -------------------------------- Analyse d'impact -------------------------------- */
+.auditsante-impact {
+  height: min(720px, 90vh);
+}
+.auditsante-impact-search {
+  width: 100%;
+}
+.auditsante-impact-search input {
+  width: 100%;
+}
+.auditsante-impact-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.auditsante-impact-results,
+.auditsante-impact-detail {
+  overflow-y: auto;
+  min-height: 0;
+}
+.auditsante-impact-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-right: 1px solid var(--auditsante-border);
+}
+.auditsante-impact-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--auditsante-radius-sm);
+  color: inherit !important;
+  cursor: pointer;
+}
+.auditsante-impact-result:hover,
+.auditsante-impact-result.is-active {
+  background: var(--auditsante-surface-strong);
+}
+.auditsante-impact-result i {
+  margin-top: 3px;
+  color: var(--auditsante-muted);
+}
+.auditsante-impact-result small {
+  display: block;
+  color: var(--auditsante-muted);
+}
+.auditsante-impact-wait {
+  padding: 8px;
+  color: var(--auditsante-muted);
+  list-style: none;
+}
+.auditsante-impact-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.auditsante-impact-title i {
+  margin-right: 6px;
+  color: var(--auditsante-accent);
+}
+.auditsante-impact-summary {
+  margin: 8px 0;
+}
+.auditsante-impact-summary i {
+  margin-right: 4px;
+  color: var(--auditsante-warn);
+}
+.auditsante-impact-summary.is-free i {
+  color: var(--auditsante-pass);
+}
+.auditsante-impact-detail h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.auditsante-impact-detail h4 small {
+  color: var(--auditsante-muted);
+}
+@media (max-width: 767px) {
+  .auditsante-impact-body {
+    grid-template-columns: 1fr;
+  }
+  .auditsante-impact-results {
+    border-right: 0;
+    max-height: 30vh;
+  }
 }

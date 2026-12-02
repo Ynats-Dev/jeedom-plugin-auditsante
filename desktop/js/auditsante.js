@@ -153,6 +153,7 @@
     }
     if (match && icons[match[1]]) return icons[match[1]]
     if (/[?&]modal=dataStore\./.test(_url)) return icons.dataStore
+    if (/[?&]modal=cmd\./.test(_url)) return 'fas fa-microchip'
     return /[?&]m=/.test(_url) ? 'fas fa-microchip' : 'fas fa-link'
   }
 
@@ -202,7 +203,8 @@
   /** Découpe un élément de liste : nom, qualificatifs, détail et explication. */
   function parseItem(_item) {
     var parts = splitItem(itemText(_item))
-    var parsed = { head: parts[0], url: (_item && typeof _item === 'object' && _item.url) || '', tags: [], text: parts[1], note: '' }
+    var isObject = (_item && typeof _item === 'object')
+    var parsed = { head: parts[0], url: (isObject && _item.url) || '', exclude: (isObject && _item.exclude) || '', repair: (isObject && _item.repair) || '', repairLabel: (isObject && _item.repairLabel) || '', isNew: !!(isObject && _item.new), tags: [], text: parts[1], note: '' }
     var cut
     while ((cut = splitNote(parsed.head)).note !== '') {
       parsed.head = cut.text
@@ -217,15 +219,19 @@
     return parsed
   }
 
-  /** Liste des éléments d'un contrôle : les lignes consécutives d'un même élément sont regroupées. */
-  function renderItems(_items) {
+  /**
+   * Liste des éléments d'un contrôle : les lignes consécutives d'un même élément sont regroupées.
+   * _excludeMode : bouton des éléments qui portent une clé d'exclusion. « unused » : « Exclure » (variable utilisée
+   * sans que l'audit le voie) ; « voluntary » : « Exclure » (élément voulu, affiché à part) ; « include » : « Réintégrer » ; vide : aucun bouton.
+   */
+  function renderItems(_items, _excludeMode) {
     var groups = []
     _items.forEach(function (item) {
       var parsed = parseItem(item)
-      var key = parsed.head + '|' + parsed.tags.join('|') + '|' + parsed.url
+      var key = parsed.head + '|' + parsed.tags.join('|') + '|' + parsed.url + '|' + parsed.exclude + '|' + parsed.repair
       var last = groups[groups.length - 1]
       if (!last || last.key !== key || parsed.text === '') {
-        last = { key: key, head: parsed.head, tags: parsed.tags, url: parsed.url, lines: [] }
+        last = { key: key, head: parsed.head, tags: parsed.tags, url: parsed.url, exclude: _excludeMode ? parsed.exclude : '', excludeMode: _excludeMode || '', repair: parsed.repair, repairLabel: parsed.repairLabel, isNew: parsed.isNew, lines: [] }
         groups.push(last)
       }
       if (parsed.text !== '' || parsed.note !== '') last.lines.push(parsed)
@@ -246,6 +252,7 @@
       + (kind ? '<span class="auditsante-item-kind">' + esc(kind[1]) + '</span>' : '')
       + '<span class="auditsante-item-name">' + richText(kind ? kind[2] : _group.head) + '</span>'
     _group.tags.forEach(function (tag) { html += '<span class="auditsante-item-tag">' + esc(tag) + '</span>' })
+    if (_group.isNew) html += '<span class="auditsante-item-new" title="{{Apparu depuis l\'audit précédent}}">{{Nouveau}}</span>'
     if (inline) html += '<span class="auditsante-item-value">' + richText(lines[0].text) + '</span>'
     html += '</span>'
     if (!inline) {
@@ -257,10 +264,49 @@
       })
     }
     html += '</span>'
-    if (_group.url) {
-      return '<li><a class="auditsante-item" href="' + esc(_group.url) + '" target="_blank" rel="noopener" title="{{Ouvrir}}">' + html + '<i class="fas fa-external-link-alt auditsante-item-open"></i></a></li>'
+    var title = /modal=cmd\.configure/.test(_group.url) ? '{{Configuration avancée de la commande}}' : '{{Ouvrir}}'
+    var row = _group.url
+      ? '<a class="auditsante-item" href="' + esc(_group.url) + '" target="_blank" rel="noopener" title="' + title + '">' + html + '<i class="fas fa-external-link-alt auditsante-item-open"></i></a>'
+      : '<span class="auditsante-item">' + html + '</span>'
+    // Retrait de l'action orpheline (commande ou équipement), via Jeedom
+    if (_group.repair) {
+      return '<li class="auditsante-item-row">' + row
+        + '<button type="button" class="auditsante-item-repair auditsante-bt-repair" data-key="' + esc(_group.repair) + '" title="{{L\'action ou le paramètre qui utilise cet élément supprimé est retiré, puis la commande est enregistrée par Jeedom}}"><i class="fas fa-trash-alt"></i> ' + esc(_group.repairLabel || '{{Supprimer la référence orpheline}}') + '</button></li>'
     }
-    return '<li><span class="auditsante-item">' + html + '</span></li>'
+    if (!_group.exclude) return '<li>' + row + '</li>'
+    // Bouton hors du lien : un clic dessus ne doit pas ouvrir la page de l'élément
+    return '<li class="auditsante-item-row">' + row + excludeButton(_group.exclude, _group.excludeMode) + '</li>'
+  }
+
+  /** Bouton d'exclusion d'un élément, selon le contrôle (voir renderItems). */
+  function excludeButton(_key, _mode) {
+    var buttons = {
+      unused: ['auditsante-bt-exclude auditsante-item-excludable', 'fas fa-eye-slash', '{{Exclure}}', '{{Exclure de l\'audit : il sert, mais l\'audit ne le voit pas}}'],
+      voluntary: ['auditsante-bt-exclude auditsante-item-excludable', 'fas fa-eye-slash', '{{Exclure}}', '{{Exclure de l\'audit : l\'élément reste affiché, mais ne compte plus dans la note}}'],
+      include: ['auditsante-bt-include auditsante-item-excludable', 'fas fa-undo', '{{Réintégrer}}', '{{Réintégrer dans l\'audit : l\'élément compte de nouveau dans la note}}']
+    }
+    var b = buttons[_mode] || buttons.unused
+    return '<button type="button" class="auditsante-item-exclude ' + b[0] + '" data-key="' + esc(_key) + '" title="' + b[3] + '"><i class="' + b[1] + '"></i> ' + b[2] + '</button>'
+  }
+
+  /**
+   * Éléments que l'utilisateur a exclus du contrôle, chacun avec un bouton pour le réintégrer.
+   * Éléments complets (marqués comme voulus) ou simples clés (variables).
+   */
+  function renderExcluded(_check) {
+    var voluntary = (_check.excludeMode == 'voluntary')
+    var html = '<div class="auditsante-excluded"><h4><i class="fas ' + 'fa-eye-slash' + '"></i> '
+      + (voluntary ? '{{Exclus de l\'audit : affichés pour information, ils ne comptent pas dans la note}}' : '{{Exclus de l\'audit}}')
+      + ' (' + _check.excluded.length + ')</h4>'
+    if (_check.excluded.length > 0 && typeof _check.excluded[0] === 'object') {
+      return html + renderItems(_check.excluded, _check.ignored ? '' : 'include') + '</div>'
+    }
+    html += '<ul class="auditsante-items">'
+    _check.excluded.forEach(function (key) {
+      html += '<li class="auditsante-item-row"><span class="auditsante-item"><span class="auditsante-item-main"><span class="auditsante-item-head"><span class="auditsante-item-name">' + esc(key) + '</span></span></span></span>'
+        + excludeButton(key, 'include') + '</li>'
+    })
+    return html + '</ul></div>'
   }
 
   /* --------------- Recherche des noms des éléments supprimés --------------- */
@@ -440,6 +486,11 @@
     return !_check.ignored && ['fail', 'warn'].indexOf(_check.status) >= 0
   }
 
+  /** Vrai si le contrôle a du nouveau depuis l'audit précédent : éléments apparus, ou il s'est aggravé. */
+  function hasNew(_check) {
+    return isTodo(_check) && (_check.newCount > 0 || !!_check.worse)
+  }
+
   /** Vrai si le contrôle correspond au filtre, à la catégorie et à la recherche courants. */
   function matches(_check, _ignoreFilter) {
     if (state.category != '' && _check.category != state.category) return false
@@ -448,6 +499,7 @@
       if (filter == 'ignored' && !_check.ignored) return false
       if (filter != 'ignored' && filter != 'all' && _check.ignored) return false
       if (filter == 'todo' && !isTodo(_check)) return false
+      if (filter == 'new' && !hasNew(_check)) return false
       if (filter == 'pass' && _check.status != 'pass') return false
       // Le filtre Informations regroupe aussi les contrôles non vérifiables
       if (filter == 'info' && ['info', 'skip'].indexOf(_check.status) < 0) return false
@@ -503,6 +555,7 @@
     if (!report || !document.getElementById('div_saReport')) return
     if (report.running && !state.running && !jobRunning()) pollReport()
     renderHero(report)
+    renderTrend(report)
     renderJob()
     renderPriorities(report)
     renderCategories(report)
@@ -544,6 +597,10 @@
     } else if (_report.date) {
       verdict = VERDICT[_report.grade] || ''
       meta = '<i class="far fa-clock"></i> {{Dernier audit le}} ' + esc(formatDate(_report.date)) + ' · ' + esc(_report.duration) + ' s'
+      if (_report.previousDate && _report.counts.new > 0) {
+        meta += '<br><a class="auditsante-meta-new" data-filter="new"><i class="fas fa-bell"></i> ' + _report.counts.new
+          + ' {{contrôle(s) avec du nouveau depuis l\'audit du}} ' + esc(formatDay(_report.previousDate)) + '</a>'
+      }
     }
     document.getElementById('sa_verdict').textContent = verdict
     document.getElementById('sa_meta').innerHTML = meta
@@ -570,6 +627,51 @@
         + '<i class="' + stat[1] + '"></i><b>' + value + '</b><span>' + stat[2] + '</span></a>'
     })
     document.getElementById('sa_stats').innerHTML = html
+  }
+
+  /** Nombre d'audits affichés dans la courbe de la note */
+  var TREND_MAX = 30
+
+  /** Courbe de la note sur les derniers audits, avec l'écart par rapport à l'audit précédent. */
+  function renderTrend(_report) {
+    var box = document.getElementById('sa_trend')
+    if (!box) return
+    var points = (_report.history || []).filter(function (point) { return point && point.score !== null && point.score !== undefined }).slice(-TREND_MAX)
+    if (!_report.date || points.length < 2 || state.running || _report.running) {
+      box.style.display = 'none'
+      box.innerHTML = ''
+      return
+    }
+    var W = 200, H = 44, PAD = 6
+    var scores = points.map(function (point) { return Number(point.score) })
+    var min = Math.max(0, Math.min.apply(null, scores) - 5)
+    var max = Math.min(100, Math.max.apply(null, scores) + 5)
+    if (max - min < 10) {
+      var mid = (max + min) / 2
+      min = Math.max(0, mid - 5)
+      max = Math.min(100, min + 10)
+    }
+    var x = function (i) { return PAD + i * (W - 2 * PAD) / (points.length - 1) }
+    var y = function (v) { return H - PAD - (v - min) * (H - 2 * PAD) / (max - min) }
+    var line = points.map(function (point, i) { return x(i).toFixed(1) + ',' + y(Number(point.score)).toFixed(1) }).join(' ')
+    var svg = '<svg class="auditsante-trend-chart" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="{{Évolution de la note}}">'
+      + '<polyline class="auditsante-trend-line" points="' + line + '"></polyline>'
+    points.forEach(function (point, i) {
+      var last = (i == points.length - 1)
+      var label = formatDate(point.date) + ' : ' + point.score + ' %' + (point.grade ? ' (' + point.grade + ')' : '')
+        + (point.fail !== undefined ? ' · ' + point.fail + ' {{à corriger}}, ' + point.warn + ' {{à vérifier}}' : '')
+      // Zone de survol plus large que le point
+      svg += '<g class="auditsante-trend-pt' + (last ? ' is-last' : '') + '"><title>' + esc(label) + '</title>'
+        + '<circle class="auditsante-trend-hit" cx="' + x(i).toFixed(1) + '" cy="' + y(Number(point.score)).toFixed(1) + '" r="8"></circle>'
+        + '<circle class="auditsante-trend-dot" cx="' + x(i).toFixed(1) + '" cy="' + y(Number(point.score)).toFixed(1) + '" r="4"></circle></g>'
+    })
+    svg += '</svg>'
+    var delta = scores[scores.length - 1] - scores[scores.length - 2]
+    var trend = (delta > 0)
+      ? '<i class="fas fa-arrow-up auditsante-trend-up"></i> +' + delta + ' {{point(s) depuis l\'audit précédent}}'
+      : (delta < 0 ? '<i class="fas fa-arrow-down auditsante-trend-down"></i> ' + delta + ' {{point(s) depuis l\'audit précédent}}' : '<i class="fas fa-equals"></i> {{Note stable depuis l\'audit précédent}}')
+    box.style.display = ''
+    box.innerHTML = svg + '<span class="auditsante-trend-text"><b>' + trend + '</b><small>{{Évolution de la note sur les}} ' + points.length + ' {{derniers audits, depuis le}} ' + esc(formatDay(points[0].date)) + '</small></span>'
   }
 
   function renderPriorities(_report) {
@@ -621,10 +723,11 @@
   function renderChecks(_report) {
     // Compteurs des filtres (dans la catégorie et la recherche courantes)
     var scoped = _report.checks.filter(function (check) { return matches(check, true) })
-    var counts = { todo: 0, pass: 0, info: 0, ignored: 0, all: scoped.length }
+    var counts = { todo: 0, new: 0, pass: 0, info: 0, ignored: 0, all: scoped.length }
     scoped.forEach(function (check) {
       if (check.ignored) { counts.ignored++; return }
       if (isTodo(check)) counts.todo++
+      if (hasNew(check)) counts.new++
       if (check.status == 'pass') counts.pass++
       if (check.status == 'info' || check.status == 'skip') counts.info++
     })
@@ -634,6 +737,9 @@
     document.querySelectorAll('#sa_filters [data-filter]').forEach(function (button) {
       button.classList.toggle('is-active', button.getAttribute('data-filter') == state.filter)
     })
+    // Le filtre « Nouveaux » n'apparaît que s'il y a du nouveau (ou s'il est actif)
+    var newFilter = document.querySelector('#sa_filters [data-filter="new"]')
+    if (newFilter) newFilter.style.display = (counts.new > 0 || state.filter == 'new') ? '' : 'none'
 
     var chip = document.getElementById('sa_active_category')
     if (state.category != '' && _report.categories[state.category]) {
@@ -664,6 +770,8 @@
     empty.style.display = ''
     if (!_report.date) {
       empty.innerHTML = '<i class="fas fa-heartbeat"></i><b>{{Aucun audit pour le moment}}</b><span>{{Lancez un premier audit pour obtenir la note de votre installation.}}</span>'
+    } else if (state.filter == 'new' && state.search == '') {
+      empty.innerHTML = '<i class="fas fa-check"></i><b>{{Rien de nouveau depuis l\'audit précédent.}}</b>'
     } else if (state.filter == 'todo' && state.search == '') {
       empty.innerHTML = '<i class="fas fa-trophy"></i><b>{{Rien à traiter : bravo !}}</b><span>{{Tous les contrôles de cette sélection ne signalent rien.}}</span>'
     } else {
@@ -683,6 +791,10 @@
     html += '<span class="auditsante-check-title"><b>' + esc(_check.title) + '</b>'
     if (_check.detail) html += '<span>' + esc(_check.detail) + '</span>'
     html += '</span><span class="auditsante-check-tags">'
+    if (hasNew(_check)) {
+      html += '<span class="auditsante-tag-new" title="' + (_check.newCount > 0 ? '{{Éléments apparus depuis l\'audit précédent}}' : '{{Ce contrôle s\'est aggravé depuis l\'audit précédent}}') + '">'
+        + (_check.newCount > 0 ? '+' + _check.newCount + ' ' + (_check.newCount > 1 ? '{{nouveaux}}' : '{{nouveau}}') : '{{Nouveau}}') + '</span>'
+    }
     if (_check.comment) html += '<span class="auditsante-tag auditsante-tag-comment" title="' + esc(_check.comment.text) + '"><i class="far fa-comment-dots"></i></span>'
     if (_check.ignored) {
       html += '<span class="auditsante-tag"><i class="fas fa-eye-slash"></i> '
@@ -697,8 +809,9 @@
     html += '<div class="auditsante-check-body"><div class="auditsante-check-inner">'
     if (canRecover(_check)) html += renderRecoverCallout(_check)
     if (_check.items && _check.items.length > 0) {
-      html += renderItems(_check.items)
+      html += renderItems(_check.items, (_check.excludable && !_check.ignored) ? (_check.excludeMode || 'unused') : '')
     }
+    if (_check.excluded && _check.excluded.length > 0) html += renderExcluded(_check)
     html += '<div class="auditsante-explain">'
     html += '<div><h4><i class="far fa-lightbulb"></i> {{Pourquoi}}</h4><p>' + esc(_check.description) + '</p></div>'
     html += '<div><h4><i class="fas fa-route"></i> {{Que faire}}</h4><p>' + esc(_check.recommendation) + '</p></div>'
@@ -818,6 +931,18 @@
     })
   }
 
+  /** Retire une référence introuvable d'une commande ou d'un équipement, après confirmation. */
+  function repairRef(_id, _key, _label, _title) {
+    confirmDialog(_title || '{{Supprimer la référence orpheline}}', '{{L\'action ou le paramètre qui utilise cet élément supprimé va être retiré de la configuration, puis enregistré par Jeedom. L\'ancienne configuration est notée dans le log du plugin.}}'
+      + (_label ? '<br><br><b>' + esc(_label) + '</b>' : '') + '<br><br>{{Continuer ?}}', function () {
+      busy(_id, true)
+      request('repairRef', { id: _id, key: _key }, function (result) {
+        alertMessage(result.message, 'success')
+        setReport(result.report)
+      }, function () { busy(_id, false) })
+    })
+  }
+
   /** Lance la lecture des sauvegardes en tâche de fond, après confirmation. */
   function recoverNames() {
     if (state.preparing || jobRunning()) return
@@ -892,6 +1017,12 @@
   function rerun(_id) {
     busy(_id, true)
     request('rerunCheck', { id: _id }, setReport, function () { busy(_id, false) })
+  }
+
+  /** Exclut un élément du contrôle (_excluded true) ou le réintègre, puis le contrôle est revérifié. */
+  function setExcluded(_id, _key, _excluded) {
+    busy(_id, true)
+    request('setExcluded', { id: _id, key: _key, excluded: _excluded ? 1 : 0 }, setReport, function () { busy(_id, false) })
   }
 
   function closeForm() {
@@ -1138,6 +1269,103 @@
     }
   }
 
+  /* --------------------------- Analyse d'impact --------------------------- */
+
+  var IMPACT_ICONS = { eqLogic: 'fas fa-microchip', cmd: 'fas fa-terminal', scenario: 'fas fa-cogs' }
+
+  /** Liste des éléments qui utilisent une référence (réponse de « impact »). */
+  function impactUsers(_users) {
+    return renderItems(_users.map(function (user) {
+      return { text: (user.kind ? user.kind + ' ' : '') + user.label + (user.active ? '' : ' ({{désactivé}})') + (user.place ? ' : ' + user.place : ''), url: user.url || '' }
+    }), '')
+  }
+
+  /** Détail d'une analyse d'impact. */
+  function renderImpact(_impact) {
+    var html = '<div class="auditsante-impact-title"><i class="' + (IMPACT_ICONS[_impact.type] || 'fas fa-cube') + '"></i> '
+      + (_impact.url ? '<a href="' + esc(_impact.url) + '" target="_blank" rel="noopener">' + richText(_impact.label) + '</a>' : richText(_impact.label)) + '</div>'
+    if (_impact.total == 0) {
+      return html + '<p class="auditsante-impact-summary is-free"><i class="fas fa-check"></i> {{Rien ne l\'utilise : ni scénario, ni équipement, ni interaction, ni vue, design, résumé ou configuration. Le supprimer ne casse rien de ce que l\'audit sait voir (un bloc code qui l\'appelle par son nom ou un programme externe ne sont pas détectés).}}</p>'
+    }
+    html += '<p class="auditsante-impact-summary"><i class="fas fa-exclamation-triangle"></i> ' + _impact.total
+      + ' {{élément(s) l\'utilisent : ils cesseraient de fonctionner correctement s\'il était supprimé ou désactivé.}}</p>'
+    if (_impact.users.length > 0) {
+      html += (_impact.type == 'eqLogic' ? '<h4>{{L\'équipement lui-même}}</h4>' : '') + impactUsers(_impact.users)
+    }
+    _impact.cmds.forEach(function (cmd) {
+      html += '<h4><i class="fas fa-terminal"></i> ' + esc(cmd.label) + ' <small>(' + (cmd.type == 'info' ? '{{info}}' : '{{action}}') + ')</small></h4>' + impactUsers(cmd.users)
+    })
+    return html
+  }
+
+  /** Fenêtre d'analyse d'impact : recherche d'un équipement, d'une commande ou d'un scénario, puis tout ce qui l'utilise. */
+  function openImpactModal() {
+    var old = document.getElementById('sa_impact_modal')
+    if (old) old.remove()
+    var modal = document.createElement('div')
+    modal.id = 'sa_impact_modal'
+    modal.className = 'auditsante-modal'
+    modal.innerHTML = '<div class="auditsante-modal-box auditsante-impact" role="dialog" aria-modal="true">'
+      + '<div class="auditsante-modal-head"><b><i class="fas fa-project-diagram"></i> {{Analyse d\'impact}}</b><a class="auditsante-modal-close" title="{{Fermer}}"><i class="fas fa-times"></i></a></div>'
+      + '<p class="auditsante-modal-help">{{Avant de supprimer, désactiver ou remplacer un équipement, une commande ou un scénario : tout ce qui l\'utilise (scénarios, autres équipements, interactions, vues, designs, résumés, configuration).}}</p>'
+      + '<label class="auditsante-search auditsante-impact-search"><i class="fas fa-search"></i><input type="search" placeholder="{{Nom d\'un équipement, d\'une commande ou d\'un scénario (2 caractères minimum)}}"></label>'
+      + '<div class="auditsante-impact-body"><ul class="auditsante-impact-results"></ul><div class="auditsante-impact-detail"></div></div>'
+      + '</div>'
+    document.body.appendChild(modal)
+    var input = modal.querySelector('input')
+    var results = modal.querySelector('.auditsante-impact-results')
+    var detail = modal.querySelector('.auditsante-impact-detail')
+    var timer = null
+    var seq = 0
+    function close() {
+      modal.remove()
+      document.removeEventListener('keydown', onKey)
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') close()
+    }
+    document.addEventListener('keydown', onKey)
+    input.addEventListener('input', function () {
+      clearTimeout(timer)
+      var query = input.value.trim()
+      if (query.length < 2) {
+        results.innerHTML = ''
+        return
+      }
+      timer = setTimeout(function () {
+        var current = ++seq
+        results.innerHTML = '<li class="auditsante-impact-wait"><i class="fas fa-circle-notch fa-spin"></i></li>'
+        request('impactSearch', { q: query }, function (list) {
+          if (current != seq) return // Réponse d'une frappe précédente
+          if (list.length == 0) {
+            results.innerHTML = '<li class="auditsante-impact-wait">{{Aucun élément trouvé.}}</li>'
+            return
+          }
+          results.innerHTML = list.map(function (found) {
+            return '<li><a class="auditsante-impact-result" data-type="' + esc(found.type) + '" data-id="' + esc(found.id) + '">'
+              + '<i class="' + (IMPACT_ICONS[found.type] || 'fas fa-cube') + '"></i><span>' + richText(found.label) + '<small>' + esc(found.sub) + '</small></span></a></li>'
+          }).join('')
+        })
+      }, 300)
+    })
+    modal.addEventListener('click', function (event) {
+      // Le clic ne doit pas remonter jusqu'aux gestionnaires de la page Jeedom
+      event.stopPropagation()
+      if (event.target === modal || event.target.closest('.auditsante-modal-close')) {
+        close()
+        return
+      }
+      var result = event.target.closest('.auditsante-impact-result')
+      if (!result) return
+      modal.querySelectorAll('.auditsante-impact-result').forEach(function (el) { el.classList.toggle('is-active', el === result) })
+      detail.innerHTML = '<p class="auditsante-impact-wait"><i class="fas fa-circle-notch fa-spin"></i> {{Analyse en cours...}}</p>'
+      request('impact', { type: result.getAttribute('data-type'), id: result.getAttribute('data-id') }, function (impact) {
+        detail.innerHTML = renderImpact(impact)
+      })
+    })
+    input.focus()
+  }
+
   /** Affiche le log du plugin dans la fenêtre standard de Jeedom. */
   function showLogs() {
     if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.dialog === 'function') {
@@ -1151,6 +1379,15 @@
     document.getElementById('bt_saRunAudit').addEventListener('click', runAudit)
     document.getElementById('bt_saEquipment').addEventListener('click', openEquipment)
     document.getElementById('bt_saDiagnostic').addEventListener('click', downloadDiagnostic)
+    document.getElementById('bt_saImpact').addEventListener('click', openImpactModal)
+    document.getElementById('sa_meta').addEventListener('click', function (event) {
+      var link = event.target.closest('[data-filter]')
+      if (!link) return
+      state.category = ''
+      state.filter = link.getAttribute('data-filter')
+      render()
+      document.getElementById('sa_filters').scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
     if (document.getElementById('bt_saLogs')) {
       document.getElementById('bt_saLogs').addEventListener('click', showLogs)
     }
@@ -1221,7 +1458,14 @@
       var row = event.target.closest('.auditsante-check')
       if (!row) return
       var id = row.getAttribute('data-id')
-      if (event.target.closest('.auditsante-bt-fix')) {
+      var exclude = event.target.closest('.auditsante-bt-exclude, .auditsante-bt-include')
+      var repair = event.target.closest('.auditsante-bt-repair')
+      if (repair) {
+        var item = repair.parentNode.querySelector('.auditsante-item-main')
+        repairRef(id, repair.getAttribute('data-key'), item ? item.textContent.replace(/\s+/g, ' ').trim() : '', repair.textContent.trim())
+      } else if (exclude) {
+        setExcluded(id, exclude.getAttribute('data-key'), exclude.classList.contains('auditsante-bt-exclude'))
+      } else if (event.target.closest('.auditsante-bt-fix')) {
         applyFix(id)
       } else if (event.target.closest('.auditsante-bt-goto-job')) {
         document.getElementById('sa_job').scrollIntoView({ behavior: 'smooth', block: 'center' })

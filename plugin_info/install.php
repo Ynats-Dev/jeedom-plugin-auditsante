@@ -28,6 +28,7 @@ function auditsante_install() {
   config::save('notifyNew', 1, 'auditsante');
   config::save('staleDays', 180, 'auditsante');
   config::save('silentDays', 30, 'auditsante');
+  config::save('frozenDays', 7, 'auditsante');
   config::save('logMaxMb', 20, 'auditsante');
   config::save('messageMax', 50, 'auditsante');
   auditsanteStore::ensureDir();

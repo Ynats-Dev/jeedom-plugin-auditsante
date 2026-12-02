@@ -84,7 +84,7 @@ class auditsanteChecks {
         'severity' => 'high',
         'title' => __('Équipements et commandes liés à des éléments supprimés', __FILE__),
         'description' => __('Virtuels, actions sur valeur, pré et post exécution, commandes liées (état d\'un interrupteur...) : un équipement ou une commande qui pointe vers une commande supprimée ne fonctionne plus correctement.', __FILE__),
-        'recommendation' => __('Ouvrez l\'équipement listé et remplacez la commande introuvable dans sa configuration ou dans la configuration avancée de la commande.', __FILE__),
+        'recommendation' => __('Cliquez sur l\'élément pour ouvrir l\'équipement ou la configuration avancée de la commande, à l\'emplacement indiqué, et remplacez la référence introuvable. Si elle ne sert plus, le bouton rouge « Supprimer… orpheline » retire l\'action qui l\'utilise (ou vide le paramètre) et enregistre via Jeedom.', __FILE__),
         'fix' => null,
       ),
       'broken_interface' => array(
@@ -126,48 +126,60 @@ class auditsanteChecks {
         'severity' => 'high',
         'title' => __('Scénarios déclenchés par un équipement désactivé', __FILE__),
         'description' => __('Un équipement désactivé ne remonte plus aucune valeur : les scénarios qu\'il déclenche ne se lancent plus. Jeedom ne le signale nulle part.', __FILE__),
-        'recommendation' => __('Réactivez l\'équipement, remplacez le déclencheur par une commande d\'un équipement actif, ou désactivez le scénario s\'il n\'a plus d\'utilité.', __FILE__),
+        'recommendation' => __('Réactivez l\'équipement, remplacez le déclencheur par une commande d\'un équipement actif, ou désactivez le scénario s\'il n\'a plus d\'utilité. Si l\'équipement est désactivé volontairement (il se réactive selon certains événements), cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'scenario_unreachable' => array(
         'category' => 'scenarios',
         'severity' => 'medium',
         'title' => __('Scénarios actifs qui ne peuvent jamais se lancer', __FILE__),
         'description' => __('Ces scénarios sont actifs mais n\'ont ni déclencheur ni programmation, ne sont appelés par aucun autre scénario, équipement, interaction, vue ou design, et ne sont pas affichés sur le dashboard. Ils ne se lancent donc jamais, sauf à la main ou par l\'API.', __FILE__),
-        'recommendation' => __('Ajoutez le déclencheur ou la programmation manquante, ou supprimez le scénario s\'il ne sert plus. S\'il est lancé par l\'API ou un programme externe, ignorez ce contrôle.', __FILE__),
+        'recommendation' => __('Ajoutez le déclencheur ou la programmation manquante, ou supprimez le scénario s\'il ne sert plus. S\'il est lancé par une URL, l\'API ou un autre appareil, cliquez sur « Exclure » : il reste affiché mais ne compte plus dans la note.', __FILE__),
         'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'scenario_disabled_refs' => array(
         'category' => 'scenarios',
         'severity' => 'medium',
         'title' => __('Scénarios qui utilisent des éléments désactivés', __FILE__),
         'description' => __('Ces scénarios actifs lisent ou pilotent la commande d\'un équipement désactivé, ou lancent un scénario désactivé : ces actions n\'ont aucun effet et les conditions lisent une valeur figée.', __FILE__),
-        'recommendation' => __('Réactivez l\'élément concerné ou retirez-le du scénario.', __FILE__),
+        'recommendation' => __('Réactivez l\'élément concerné ou retirez-le du scénario. Si l\'élément est désactivé volontairement (il se réactive selon certains événements), cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'scenario_stale' => array(
         'category' => 'scenarios',
         'severity' => 'low',
         'title' => __('Scénarios qui ne se lancent plus', __FILE__),
         'description' => __('Ces scénarios actifs ont un déclencheur ou une programmation, mais ne se sont pas lancés depuis longtemps (ou jamais). La condition de déclenchement n\'arrive peut-être plus : capteur remplacé, mode supprimé...', __FILE__),
-        'recommendation' => __('Vérifiez le déclencheur de chaque scénario listé. S\'il ne sert plus, désactivez-le ou supprimez-le. Le délai se règle dans la configuration du plugin.', __FILE__),
+        'recommendation' => __('Vérifiez le déclencheur de chaque scénario listé. S\'il ne sert plus, désactivez-le ou supprimez-le. Le délai se règle dans la configuration du plugin. Un scénario qui ne se lance que rarement par nature (alarme intrusion, détection de fuite...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkPluginConfig,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'scenario_inactive' => array(
         'category' => 'scenarios',
         'severity' => 'low',
         'title' => __('Scénarios désactivés oubliés', __FILE__),
         'description' => __('Scénarios désactivés et qu\'aucun autre élément n\'active ni ne lance. Ils encombrent la liste et peuvent être réactivés par erreur.', __FILE__),
-        'recommendation' => __('Supprimez ceux qui ne servent plus (exportez-les avant si vous voulez les garder). Ceux qui sont activés par un autre scénario ne sont pas listés.', __FILE__),
+        'recommendation' => __('Supprimez ceux qui ne servent plus (exportez-les avant si vous voulez les garder). Ceux qui sont activés par un autre scénario ne sont pas listés. Ceux que vous gardez désactivés volontairement : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'scenario_empty' => array(
         'category' => 'scenarios',
         'severity' => 'low',
         'title' => __('Scénarios vides', __FILE__),
         'description' => __('Scénarios sans aucun bloc : ils se lancent pour rien ou ont été créés puis oubliés.', __FILE__),
-        'recommendation' => __('Complétez-les ou supprimez-les.', __FILE__),
+        'recommendation' => __('Complétez-les ou supprimez-les. Un scénario préparé à l\'avance ou qui ne sert que de déclencheur ou de point d\'appel : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'scenario_logs' => array(
         'category' => 'scenarios',
@@ -182,8 +194,48 @@ class auditsanteChecks {
         'severity' => 'info',
         'title' => __('Scénarios programmés toutes les minutes', __FILE__),
         'description' => __('Un scénario programmé toutes les minutes se lance 1 440 fois par jour. Souvent, un déclencheur sur la commande surveillée fait la même chose sans charger la box.', __FILE__),
-        'recommendation' => __('Remplacez la programmation par un déclencheur quand c\'est possible, ou espacez-la (toutes les 5 minutes...).', __FILE__),
+        'recommendation' => __('Remplacez la programmation par un déclencheur quand c\'est possible, ou espacez-la (toutes les 5 minutes...). Un scénario qui doit vraiment tourner chaque minute (régulation, surveillance...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
+      'scenario_loops' => array(
+        'category' => 'scenarios',
+        'severity' => 'medium',
+        'title' => __('Scénarios qui peuvent se relancer en boucle', __FILE__),
+        'description' => __('Un scénario en lance un autre, écrit une variable ou met à jour une commande qui déclenche un autre scénario, lequel finit par relancer le premier. Sans condition qui arrête la chaîne, ils tournent sans fin et saturent la box. Une variable relance les scénarios qu\'elle déclenche à chaque écriture, même si sa valeur ne change pas.', __FILE__),
+        'recommendation' => __('Suivez la chaîne indiquée et vérifiez qu\'une condition l\'arrête (SI sur la valeur, test du déclencheur avec #trigger_id#...). Si la chaîne est voulue et bornée : cliquez sur « Exclure ».', __FILE__),
+        'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
+      'scenario_bad_schedule' => array(
+        'category' => 'scenarios',
+        'severity' => 'medium',
+        'title' => __('Programmations qui ne se déclenchent jamais', __FILE__),
+        'description' => __('Programmation invalide, impossible (30 février, 31 avril...) ou datée d\'une année passée : Jeedom l\'accepte sans rien dire, mais le scénario ne se lance jamais par elle.', __FILE__),
+        'recommendation' => __('Corrigez la programmation avec l\'assistant (bouton ? à côté du champ) ou supprimez-la. Une programmation ponctuelle déjà passée que vous gardez pour mémoire : cliquez sur « Exclure ».', __FILE__),
+        'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
+      'scenario_action_trigger' => array(
+        'category' => 'scenarios',
+        'severity' => 'medium',
+        'title' => __('Scénarios déclenchés par une commande action', __FILE__),
+        'description' => __('Jeedom ne lance un scénario que sur un changement de valeur d\'une commande info. Un déclencheur sur une commande action (Allumer, Ouvrir...) ne se produit jamais.', __FILE__),
+        'recommendation' => __('Remplacez le déclencheur par la commande info d\'état correspondante (Etat, Statut...).', __FILE__),
+        'fix' => $linkScenarios,
+      ),
+      'scenario_long_running' => array(
+        'category' => 'scenarios',
+        'severity' => 'low',
+        'title' => __('Scénarios en cours depuis longtemps', __FILE__),
+        'description' => __('Ces scénarios tournent depuis plus d\'une heure : attente (sleep, wait) très longue ou boucle sans fin. Tant qu\'un scénario tourne, Jeedom ignore ses nouveaux déclenchements, sauf s\'il autorise plusieurs lancements simultanés.', __FILE__),
+        'recommendation' => __('Ouvrez le log du scénario pour voir où il attend. Remplacez les longues pauses par un bloc DANS ou A, et réglez un délai maximal d\'exécution (onglet Général). Un scénario qui tourne en permanence par conception : cliquez sur « Exclure ».', __FILE__),
+        'fix' => $linkScenarios,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
 
       /* ----------------------------- Équipements ----------------------------- */
@@ -192,16 +244,18 @@ class auditsanteChecks {
         'severity' => 'high',
         'title' => __('Équipements fantômes (plugin supprimé ou désactivé)', __FILE__),
         'description' => __('Quand un plugin est supprimé ou désactivé, ses équipements restent dans la base : ils n\'apparaissent plus nulle part, mais les scénarios, vues et designs qui les utilisent ne fonctionnent plus.', __FILE__),
-        'recommendation' => __('Réinstallez ou réactivez le plugin si vous en avez encore besoin. Sinon, remplacez ces équipements dans vos scénarios puis supprimez-les (réactivez temporairement le plugin pour pouvoir le faire depuis son interface).', __FILE__),
-        'fix' => $linkPlugins,
+        'recommendation' => __('Réinstallez ou réactivez le plugin si vous en avez encore besoin. Sinon, remplacez ces équipements dans vos scénarios puis supprimez-les. Les équipements d\'un plugin qui n\'est plus installé peuvent être supprimés automatiquement ; pour un plugin désactivé, réactivez-le temporairement et supprimez-les depuis son interface.', __FILE__),
+        'fix' => array('type' => 'auto', 'label' => __('Supprimer les équipements des plugins non installés', __FILE__), 'confirm' => __('Les équipements des plugins qui ne sont plus installés vont être supprimés définitivement, avec leurs commandes et leur historique. Ceux des plugins désactivés ne sont pas touchés. Les scénarios, vues et designs qui les utilisaient encore afficheront une référence introuvable, avec l\'ancien nom de l\'équipement.', __FILE__)),
       ),
       'eq_timeout' => array(
         'category' => 'equipments',
         'severity' => 'medium',
         'title' => __('Équipements en timeout', __FILE__),
         'description' => __('Ces équipements n\'ont pas communiqué dans le délai d\'alerte configuré : pile vide, module hors de portée, appareil débranché...', __FILE__),
-        'recommendation' => __('Vérifiez l\'alimentation et la portée de l\'appareil. S\'il a été retiré de la maison, supprimez son équipement.', __FILE__),
+        'recommendation' => __('Vérifiez l\'alimentation et la portée de l\'appareil. S\'il a été retiré de la maison, supprimez son équipement. S\'il est débranché volontairement (appareil saisonnier : piscine, chauffage...), cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkEqAnalysis,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'eq_battery' => array(
         'category' => 'equipments',
@@ -216,40 +270,68 @@ class auditsanteChecks {
         'severity' => 'low',
         'title' => __('Équipements muets', __FILE__),
         'description' => __('Équipements actifs dont aucune commande info n\'a reçu de valeur depuis longtemps, et sans délai d\'alerte (timeout) configuré : Jeedom ne les signale donc jamais. Ce sont souvent des modules morts ou retirés de la maison.', __FILE__),
-        'recommendation' => __('Vérifiez chaque équipement. S\'il fonctionne, configurez un délai d\'alerte dans sa configuration avancée ; sinon, désactivez-le ou supprimez-le. Le délai se règle dans la configuration du plugin.', __FILE__),
+        'recommendation' => __('Vérifiez chaque équipement. S\'il fonctionne, configurez un délai d\'alerte dans sa configuration avancée ; sinon, désactivez-le ou supprimez-le. Le délai se règle dans la configuration du plugin. Un capteur qui change rarement par nature (porte de cave, détecteur de fuite, bouton d\'urgence...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkPluginConfig,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'eq_unused' => array(
         'category' => 'equipments',
         'severity' => 'low',
         'title' => __('Équipements orphelins', __FILE__),
         'description' => __('Équipements actifs mais masqués, dont aucune commande n\'est historisée ni utilisée ailleurs (scénario, autre équipement, interaction, vue, design, résumé). Ils ne servent visiblement à rien. Les commandes utilisées seulement dans un bloc code d\'un scénario, par leur nom, ne sont pas détectées.', __FILE__),
-        'recommendation' => __('Supprimez ou désactivez les équipements dont vous n\'avez plus besoin.', __FILE__),
+        'recommendation' => __('Supprimez ou désactivez les équipements dont vous n\'avez plus besoin. S\'il est lu par un programme externe, l\'API ou un autre Jeedom, cliquez sur « Exclure ».', __FILE__),
         'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'eq_disabled' => array(
         'category' => 'equipments',
         'severity' => 'low',
         'title' => __('Équipements désactivés', __FILE__),
         'description' => __('Un équipement désactivé ne remonte plus rien mais garde ses commandes, son historique et ses liens. Souvent, il correspond à un appareil qui n\'existe plus.', __FILE__),
-        'recommendation' => __('Supprimez les équipements qui ne reviendront pas. Ceux qui sont encore utilisés par des scénarios sont signalés dans « Scénarios qui utilisent des éléments désactivés ».', __FILE__),
+        'recommendation' => __('Supprimez les équipements qui ne reviendront pas. Ceux qui sont encore utilisés par des scénarios sont signalés dans « Scénarios qui utilisent des éléments désactivés ». Ceux que vous gardez désactivés volontairement : cliquez sur « Exclure ».', __FILE__),
         'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'eq_no_object' => array(
         'category' => 'equipments',
         'severity' => 'low',
         'title' => __('Équipements visibles sans objet parent', __FILE__),
         'description' => __('Un équipement sans objet parent n\'apparaît sur aucun dashboard, même s\'il est coché « Visible ».', __FILE__),
-        'recommendation' => __('Rangez ces équipements dans un objet (pièce), ou décochez « Visible » s\'ils n\'ont pas à être affichés.', __FILE__),
+        'recommendation' => __('Rangez ces équipements dans un objet (pièce), ou décochez « Visible » s\'ils n\'ont pas à être affichés. Un équipement laissé à la racine volontairement : cliquez sur « Exclure ».', __FILE__),
         'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'eq_no_cmd' => array(
         'category' => 'equipments',
         'severity' => 'low',
         'title' => __('Équipements sans commande', __FILE__),
         'description' => __('Équipements qui n\'ont aucune commande : création inachevée, inclusion ratée ou reste d\'un ancien appareil.', __FILE__),
-        'recommendation' => __('Terminez leur configuration (souvent : sauvegarder l\'équipement ou relancer la synchronisation du plugin) ou supprimez-les.', __FILE__),
+        'recommendation' => __('Terminez leur configuration (souvent : sauvegarder l\'équipement ou relancer la synchronisation du plugin) ou supprimez-les. Un équipement qui n\'a pas besoin de commande (conteneur, configuration d\'un plugin...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
+      'eq_duplicate' => array(
+        'category' => 'equipments',
+        'severity' => 'low',
+        'title' => __('Équipements en double', __FILE__),
+        'description' => __('Plusieurs équipements d\'un même plugin portent le même identifiant d\'appareil (adresse du module) : inclusion faite deux fois, ancien équipement gardé après une ré-inclusion... Les scénarios peuvent utiliser la copie qui ne reçoit plus rien.', __FILE__),
+        'recommendation' => __('Gardez l\'équipement qui reçoit les valeurs, reportez ses usages (scénarios, vues, designs) puis supprimez l\'autre. Si le plugin utilise volontairement le même identifiant pour plusieurs équipements : cliquez sur « Exclure ».', __FILE__),
+        'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
+      'eq_battery_forecast' => array(
+        'category' => 'equipments',
+        'severity' => 'info',
+        'title' => __('Piles bientôt vides', __FILE__),
+        'description' => __('D\'après l\'historique de leur niveau de pile, ces équipements atteindront le seuil critique dans les trois mois. Seules les commandes de batterie historisées (type générique Batterie) sont analysées ; un remplacement de pile remet le calcul à zéro.', __FILE__),
+        'recommendation' => __('Prévoyez les piles. Pour suivre plus d\'équipements, historisez leur commande de batterie.', __FILE__),
+        'fix' => array('type' => 'link', 'label' => __('Analyse des batteries', __FILE__), 'url' => 'index.php?v=d&p=eqAnalyse'),
       ),
 
       /* ----------------------- Commandes et historique ----------------------- */
@@ -293,6 +375,26 @@ class auditsanteChecks {
         'recommendation' => __('Renseignez les types génériques des commandes affichées, en masse depuis Outils > Types génériques.', __FILE__),
         'fix' => array('type' => 'link', 'label' => __('Types génériques', __FILE__), 'url' => 'index.php?v=d&p=types'),
       ),
+      'cmd_frozen' => array(
+        'category' => 'commands',
+        'severity' => 'medium',
+        'title' => __('Capteurs figés', __FILE__),
+        'description' => __('Ces mesures (température, humidité, pression, luminosité, CO2...) arrivent toujours, mais leur valeur n\'a pas changé depuis longtemps : sonde débranchée ou en panne dont le module renvoie la dernière valeur. Les scénarios et le chauffage se fient à une valeur fausse.', __FILE__),
+        'recommendation' => __('Vérifiez la sonde (branchement, pile, position). Le délai se règle dans la configuration du plugin. Une mesure stable par nature (sonde de cave, de congélateur...) : cliquez sur « Exclure ».', __FILE__),
+        'fix' => $linkPluginConfig,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
+      'cmd_out_of_range' => array(
+        'category' => 'commands',
+        'severity' => 'low',
+        'title' => __('Valeurs aberrantes', __FILE__),
+        'description' => __('La valeur actuelle de ces commandes sort des bornes minimum et maximum de leur configuration, ou vaut -127 ou 85 °C, valeurs renvoyées par une sonde de température DS18B20 en défaut. Soit le capteur est défaillant, soit les bornes sont mal réglées (jauges et graphiques faussés).', __FILE__),
+        'recommendation' => __('Vérifiez le capteur, ou corrigez les bornes dans la configuration avancée de la commande (onglet Configuration). Une valeur légitime hors bornes : cliquez sur « Exclure ».', __FILE__),
+        'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
+      ),
 
       /* ----------------------- Objets, vues et designs ----------------------- */
       'object_empty' => array(
@@ -300,24 +402,30 @@ class auditsanteChecks {
         'severity' => 'low',
         'title' => __('Objets vides', __FILE__),
         'description' => __('Objets (pièces) sans équipement, sans objet enfant et sans résumé : ils encombrent le dashboard et les listes de choix.', __FILE__),
-        'recommendation' => __('Supprimez-les ou rangez-y les équipements concernés.', __FILE__),
+        'recommendation' => __('Supprimez-les ou rangez-y les équipements concernés. Un objet préparé à l\'avance ou qui ne sert qu\'à regrouper : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkObjects,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'view_empty' => array(
         'category' => 'interface',
         'severity' => 'low',
         'title' => __('Vues et designs vides', __FILE__),
         'description' => __('Vues sans aucun élément et designs sans aucun élément posé : création inachevée ou reste d\'une ancienne organisation.', __FILE__),
-        'recommendation' => __('Complétez-les ou supprimez-les.', __FILE__),
+        'recommendation' => __('Complétez-les ou supprimez-les. Une vue ou un design préparé à l\'avance : cliquez sur « Exclure ».', __FILE__),
         'fix' => null,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'widget_unused' => array(
         'category' => 'interface',
         'severity' => 'low',
         'title' => __('Widgets personnalisés inutilisés', __FILE__),
         'description' => __('Widgets créés dans Outils > Widgets qu\'aucune commande n\'utilise.', __FILE__),
-        'recommendation' => __('Supprimez ceux qui ne servent plus.', __FILE__),
+        'recommendation' => __('Supprimez ceux qui ne servent plus. Un widget gardé en réserve ou utilisé seulement par un plugin, un design ou du code : cliquez sur « Exclure ».', __FILE__),
         'fix' => array('type' => 'link', 'label' => __('Widgets', __FILE__), 'url' => 'index.php?v=d&p=widgets'),
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
 
       /* -------------------------- Plugins et tâches -------------------------- */
@@ -350,16 +458,20 @@ class auditsanteChecks {
         'severity' => 'low',
         'title' => __('Plugins désactivés', __FILE__),
         'description' => __('Un plugin désactivé reste installé : il occupe de la place, apparaît dans le centre de mises à jour et ses équipements deviennent des fantômes.', __FILE__),
-        'recommendation' => __('Supprimez les plugins dont vous ne vous servez plus, après avoir supprimé leurs équipements.', __FILE__),
+        'recommendation' => __('Supprimez les plugins dont vous ne vous servez plus, après avoir supprimé leurs équipements. Ceux que vous gardez désactivés volontairement (plugin saisonnier, en attente de réutilisation...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkPlugins,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'plugin_no_eq' => array(
         'category' => 'plugins',
         'severity' => 'info',
         'title' => __('Plugins actifs sans équipement', __FILE__),
         'description' => __('Plugins activés qui n\'ont aucun équipement. Certains plugins fonctionnent sans équipement (outils, thèmes, passerelles) ; les autres sont peut-être inutiles.', __FILE__),
-        'recommendation' => __('Désactivez puis supprimez ceux qui ne servent plus.', __FILE__),
+        'recommendation' => __('Désactivez puis supprimez ceux qui ne servent plus. Un plugin qui sert sans équipement (outil, passerelle, plugin en attente d\'un appareil...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkPlugins,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'plugin_leftovers' => array(
         'category' => 'plugins',
@@ -376,8 +488,10 @@ class auditsanteChecks {
         'severity' => 'low',
         'title' => __('Variables inutilisées', __FILE__),
         'description' => __('Variables de scénario qu\'aucun scénario (y compris les blocs code), équipement, interaction, vue ou design ne lit ni n\'écrit. Ce sont souvent des restes de scénarios supprimés. Celles utilisées seulement par un programme externe (API) ou un plugin qui garde sa propre configuration apparaissent aussi.', __FILE__),
-        'recommendation' => __('Supprimez-les depuis Outils > Variables (bouton « Supprimer » ou action remove_variable).', __FILE__),
+        'recommendation' => __('Supprimez-les depuis Outils > Variables (bouton « Supprimer » ou action remove_variable). Si une variable sert sans que l\'audit le voie (programme externe, nom construit autrement), excluez-la de l\'audit avec le bouton à droite de son nom.', __FILE__),
         'fix' => array('type' => 'link', 'label' => __('Variables', __FILE__), 'url' => 'index.php?v=d&modal=dataStore.management&type=scenario'),
+        // Éléments que l'utilisateur peut exclure un par un (data/excluded.json)
+        'exclude' => true,
       ),
       'datastore_orphan' => array(
         'category' => 'data',
@@ -410,6 +524,16 @@ class auditsanteChecks {
         'description' => __('Un log volumineux signale souvent un plugin resté en Debug ou une erreur qui se répète. Il use la carte SD et remplit le disque.', __FILE__),
         'recommendation' => __('Repassez les logs concernés au niveau par défaut, corrigez l\'erreur répétée et videz le fichier. Le seuil se règle dans la configuration du plugin.', __FILE__),
         'fix' => $linkLogs,
+      ),
+      'log_errors' => array(
+        'category' => 'data',
+        'severity' => 'low',
+        'title' => __('Erreurs répétées dans les logs', __FILE__),
+        'description' => __('Erreurs écrites plusieurs fois dans les logs depuis 24 heures, regroupées par message (les nombres variables, comme les identifiants et les durées, sont confondus). Une erreur qui se répète signale un plugin mal configuré, une tâche qui échoue à chaque passage ou un appareil injoignable, et noie les erreurs ponctuelles.', __FILE__),
+        'recommendation' => __('Ouvrez le log indiqué pour lire l\'erreur complète et corrigez sa cause (configuration du plugin, dépendances, appareil). Une erreur connue et sans conséquence que vous ne pouvez pas corriger : cliquez sur « Exclure ».', __FILE__),
+        'fix' => $linkLogs,
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'messages' => array(
         'category' => 'data',
@@ -607,14 +731,123 @@ class auditsanteChecks {
       $owners[$dead['consumer']] = true;
       $active = $active || $consumer['active'];
       $refs[$dead['type'] . ':' . $dead['id']] = array($dead['type'], $dead['id']);
-      $items[] = self::item(self::consumerName($consumer) . ($consumer['active'] ? '' : ' (' . __('désactivé', __FILE__) . ')')
-        . ' : ' . self::deadLabel($dead['type'], $dead['id']), $consumer['url']);
+      $place = '';
+      $url = $consumer['url'];
+      $repairable = false;
+      if ($consumer['kind'] == 'scenario') {
+        $place = auditsanteIndex::scenarioRefPlace($consumer['id'], $dead['type'], $dead['id']);
+      } elseif (in_array($consumer['kind'], self::REPAIR_KINDS)) {
+        $place = auditsanteIndex::configRefPlace($consumer['kind'], $consumer['id'], $dead['type'], $dead['id']);
+        // Configuration avancée de la commande : c'est là que se trouvent les actions avant/après exécution
+        if ($consumer['kind'] == 'cmd') {
+          $url = 'index.php?v=d&modal=cmd.configure&cmd_id=' . $consumer['id'];
+        }
+        $repairable = self::repairDeadRef($consumer['kind'], $consumer['id'], $dead['type'], $dead['id'], true) > 0;
+      }
+      $item = self::item(self::consumerName($consumer) . ($consumer['active'] ? '' : ' (' . __('désactivé', __FILE__) . ')')
+        . ' : ' . self::deadLabel($dead['type'], $dead['id'])
+        . ($place === '' ? '' : ' - ' . sprintf(__('emplacement : %s', __FILE__), $place)), $url);
+      if ($repairable) {
+        $item['repair'] = $dead['consumer'] . '|' . $dead['type'] . '|' . $dead['id'];
+        $cmds = auditsanteIndex::cmds();
+        $isInfo = ($consumer['kind'] == 'cmd') && isset($cmds[$consumer['id']]) && $cmds[$consumer['id']]['type'] == 'info';
+        $item['repairLabel'] = $isInfo ? __('Supprimer la valeur info orpheline', __FILE__) : __('Supprimer la référence orpheline', __FILE__);
+      }
+      $items[] = $item;
     }
     if (count($items) == 0) {
       return self::pass(__('Aucune référence cassée.', __FILE__));
     }
     $detail = sprintf(__('%d référence(s) introuvable(s) dans %d élément(s).', __FILE__), count($items), count($owners));
     return self::withUnnamed(($active && $_failIfActive) ? self::fail($detail, $items) : self::warn($detail, $items), $refs);
+  }
+
+  /** Consommateurs dont une référence introuvable peut être retirée automatiquement. */
+  const REPAIR_KINDS = array('cmd', 'eqLogic');
+
+  /**
+   * Retire une référence introuvable de la configuration d'une commande ou d'un équipement :
+   * - dans une liste d'actions (avant/après exécution, actions sur valeur...), l'action qui l'utilise est supprimée ;
+   * - un paramètre qui ne contient que cette référence est vidé (de même pour la valeur liée d'une commande).
+   * Une référence prise dans une formule plus longue n'est pas touchée : elle reste à corriger à la main.
+   * $_dryRun : compte seulement ce qui serait retiré. Retourne le nombre d'éléments retirés.
+   */
+  public static function repairDeadRef($_kind, $_id, $_type, $_refId, $_dryRun = false) {
+    if (!in_array($_kind, self::REPAIR_KINDS) || !in_array($_type, array('cmd', 'eqLogic', 'scenario'))) {
+      return 0;
+    }
+    if ($_dryRun) {
+      $index = ($_kind == 'cmd') ? auditsanteIndex::cmds() : auditsanteIndex::eqLogics();
+      if (!isset($index[$_id])) {
+        return 0;
+      }
+      $configuration = json_decode((string) $index[$_id]['configuration'], true);
+      $value = ($_kind == 'cmd') ? (string) $index[$_id]['value'] : '';
+    } else {
+      $object = ($_kind == 'cmd') ? cmd::byId($_id) : eqLogic::byId($_id);
+      if (!is_object($object)) {
+        throw new Exception(__('Élément introuvable', __FILE__) . ' : ' . $_kind . ' ' . $_id);
+      }
+      $configuration = $object->getConfiguration();
+      $value = ($_kind == 'cmd') ? (string) $object->getValue() : '';
+    }
+    $removed = 0;
+    $changed = array();
+    if (is_array($configuration)) {
+      foreach ($configuration as $key => $param) {
+        $count = 0;
+        $clean = self::stripRef($param, $_type, $_refId, $count);
+        if ($count > 0) {
+          $removed += $count;
+          $changed[$key] = $clean;
+        }
+      }
+    }
+    $clearValue = ($_kind == 'cmd') && (($_type == 'cmd' && trim($value) === (string) $_refId) || self::isOnlyRef($value, $_type, $_refId));
+    if ($clearValue) {
+      $removed++;
+    }
+    if ($_dryRun || $removed == 0) {
+      return $removed;
+    }
+    log::add('auditsante', 'info', sprintf('Retrait de la référence %s %d dans %s %d. Avant : configuration %s, valeur « %s »',
+      $_type, $_refId, $_kind, $_id, json_encode(array_intersect_key($configuration, $changed)), $value));
+    foreach ($changed as $key => $clean) {
+      $object->setConfiguration($key, $clean);
+    }
+    if ($clearValue) {
+      $object->setValue('');
+    }
+    $object->save();
+    return $removed;
+  }
+
+  /** Vrai si un texte ne contient que la référence (#123#, #eqLogic123#, #scenario123#). */
+  private static function isOnlyRef($_text, $_type, $_refId) {
+    $prefix = array('cmd' => '', 'eqLogic' => 'eqLogic', 'scenario' => 'scenario');
+    return trim((string) $_text) === '#' . $prefix[$_type] . (int) $_refId . '#';
+  }
+
+  /** Retire la référence d'une valeur de configuration (voir repairDeadRef) ; $_count reçoit le nombre de retraits. */
+  private static function stripRef($_value, $_type, $_refId, &$_count) {
+    if (!is_array($_value)) {
+      if (is_string($_value) && self::isOnlyRef($_value, $_type, $_refId)) {
+        $_count++;
+        return '';
+      }
+      return $_value;
+    }
+    $isList = array_keys($_value) === range(0, count($_value) - 1);
+    $return = array();
+    foreach ($_value as $key => $element) {
+      // Liste d'actions : l'action entière (commande + options) part avec la référence
+      if ($isList && is_array($element) && isset($element['cmd']) && auditsanteIndex::hasRef($element, $_type, $_refId)) {
+        $_count++;
+        continue;
+      }
+      $return[$key] = self::stripRef($element, $_type, $_refId, $_count);
+    }
+    return $isList ? array_values($return) : $return;
   }
 
   /** Statut décodé d'un équipement (colonne status, JSON). */
@@ -680,6 +913,8 @@ class auditsanteChecks {
   private static function check_scenario_dead_triggers() {
     $cmds = auditsanteIndex::cmds();
     $eqLogics = auditsanteIndex::eqLogics();
+    $keys = self::excludedKeys('scenario_dead_triggers');
+    $voluntary = array();
     $items = array();
     $blocked = 0;
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
@@ -709,20 +944,26 @@ class auditsanteChecks {
         continue;
       }
       $never = ($valid == 0 && !($scenario->getMode() == 'all' && count(auditsanteIndex::scenarioSchedules($scenario)) > 0));
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . implode(', ', $disabled)
+        . ($never ? ' - ' . __('ne peut plus se déclencher', __FILE__) : ''), auditsanteIndex::scenarioUrl($id));
+      if (self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        continue;
+      }
       if ($never) {
         $blocked++;
       }
-      $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . implode(', ', $disabled)
-        . ($never ? ' - ' . __('ne peut plus se déclencher', __FILE__) : ''), auditsanteIndex::scenarioUrl($id));
+      $items[] = $item;
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun déclencheur sur un équipement désactivé.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun déclencheur sur un équipement désactivé.', __FILE__)), $voluntary);
     }
     $detail = sprintf(__('%d scénario(s) concerné(s), dont %d qui ne peuvent plus se déclencher.', __FILE__), count($items), $blocked);
-    return ($blocked > 0) ? self::fail($detail, $items) : self::warn($detail, $items);
+    return self::withVoluntary(($blocked > 0) ? self::fail($detail, $items) : self::warn($detail, $items), $voluntary);
   }
 
   private static function check_scenario_unreachable() {
+    $keys = self::excludedKeys('scenario_unreachable');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if ($scenario->getIsActive() != 1 || auditsanteIndex::scenarioHasAutoStart($scenario)) {
@@ -735,12 +976,15 @@ class auditsanteChecks {
       if (count(auditsanteIndex::usersOf('scenario', $id)) > 0) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . self::lastLaunch($scenario), auditsanteIndex::scenarioUrl($id));
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . self::lastLaunch($scenario), auditsanteIndex::scenarioUrl($id));
+      if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Tous les scénarios actifs ont un moyen de se lancer.', __FILE__));
+      return self::withVoluntary(self::pass(__('Tous les scénarios actifs ont un moyen de se lancer.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d scénario(s) actif(s) sans aucun moyen de se lancer.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) actif(s) sans aucun moyen de se lancer.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_scenario_disabled_refs() {
@@ -748,6 +992,8 @@ class auditsanteChecks {
     $cmds = auditsanteIndex::cmds();
     $eqLogics = auditsanteIndex::eqLogics();
     $scenarios = auditsanteIndex::scenarios();
+    $keys = self::excludedKeys('scenario_disabled_refs');
+    $voluntary = array();
     $items = array();
     foreach ($scenarios as $id => $scenario) {
       if ($scenario->getIsActive() != 1 || !isset($consumers['scenario:' . $id])) {
@@ -776,18 +1022,24 @@ class auditsanteChecks {
           $found[] = __('scénario', __FILE__) . ' ' . auditsanteIndex::scenarioName($scenarioId);
         }
       }
-      if (count($found) > 0) {
-        $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . implode(', ', array_unique($found)), auditsanteIndex::scenarioUrl($id));
+      if (count($found) == 0) {
+        continue;
+      }
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . implode(', ', array_unique($found)), auditsanteIndex::scenarioUrl($id));
+      if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
       }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun scénario actif n\'utilise d\'élément désactivé.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun scénario actif n\'utilise d\'élément désactivé.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d scénario(s) actif(s) utilisent des éléments désactivés.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) actif(s) utilisent des éléments désactivés.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_scenario_stale() {
     $days = self::setting('staleDays', 180);
+    $keys = self::excludedKeys('scenario_stale');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if ($scenario->getIsActive() != 1 || !auditsanteIndex::scenarioHasAutoStart($scenario)) {
@@ -797,43 +1049,56 @@ class auditsanteChecks {
       if ($since !== null && $since < $days) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . ($since === null
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . ($since === null
         ? __('jamais lancé', __FILE__)
         : sprintf(__('dernier lancement le %s (il y a %d jours)', __FILE__), auditsanteTools::formatDay($scenario->getLastLaunch()), $since)), auditsanteIndex::scenarioUrl($id));
+      if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(sprintf(__('Tous les scénarios actifs se sont lancés depuis moins de %d jours.', __FILE__), $days));
+      return self::withVoluntary(self::pass(sprintf(__('Tous les scénarios actifs se sont lancés depuis moins de %d jours.', __FILE__), $days)), $voluntary);
     }
-    return self::warn(sprintf(__('%d scénario(s) actif(s) non lancé(s) depuis plus de %d jours.', __FILE__), count($items), $days), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) actif(s) non lancé(s) depuis plus de %d jours.', __FILE__), count($items), $days), $items), $voluntary);
   }
 
   private static function check_scenario_inactive() {
+    $keys = self::excludedKeys('scenario_inactive');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if ($scenario->getIsActive() == 1 || count(auditsanteIndex::usersOf('scenario', $id)) > 0) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . self::lastLaunch($scenario), auditsanteIndex::scenarioUrl($id));
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . self::lastLaunch($scenario), auditsanteIndex::scenarioUrl($id));
+      if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun scénario désactivé oublié.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun scénario désactivé oublié.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d scénario(s) désactivé(s) que rien n\'utilise.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) désactivé(s) que rien n\'utilise.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_scenario_empty() {
     $content = auditsanteIndex::scenarioContent();
+    $keys = self::excludedKeys('scenario_empty');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if (!empty($content['elementCount'][$id])) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::scenarioName($id) . ($scenario->getIsActive() == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::scenarioUrl($id));
+      $item = self::item(auditsanteIndex::scenarioName($id) . ($scenario->getIsActive() == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::scenarioUrl($id));
+      if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun scénario vide.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun scénario vide.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d scénario(s) vide(s).', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) vide(s).', __FILE__), count($items)), $items), $voluntary);
   }
 
   /** Logs des scénarios : {orphans: {fichier => octets}, big: {scenario_id => octets}, total} */
@@ -888,6 +1153,8 @@ class auditsanteChecks {
   }
 
   private static function check_scenario_every_minute() {
+    $keys = self::excludedKeys('scenario_every_minute');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if ($scenario->getIsActive() != 1 || !in_array($scenario->getMode(), array('schedule', 'all'))) {
@@ -895,22 +1162,339 @@ class auditsanteChecks {
       }
       foreach (auditsanteIndex::scenarioSchedules($scenario) as $schedule) {
         if (preg_match('/^\*\s+\*\s+\*\s+\*\s+\*$/', $schedule)) {
-          $items[] = self::item(auditsanteIndex::scenarioName($id), auditsanteIndex::scenarioUrl($id));
+          $item = self::item(auditsanteIndex::scenarioName($id), auditsanteIndex::scenarioUrl($id));
+          if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+            $items[] = $item;
+          }
           break;
         }
       }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun scénario programmé toutes les minutes.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun scénario programmé toutes les minutes.', __FILE__)), $voluntary);
     }
-    return self::info(sprintf(__('%d scénario(s) programmé(s) toutes les minutes.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::info(sprintf(__('%d scénario(s) programmé(s) toutes les minutes.', __FILE__), count($items)), $items), $voluntary);
+  }
+
+  /**
+   * Graphe « peut lancer » entre scénarios actifs : {A => {B => description du lien}}.
+   * A lance B s'il le démarre (action scénario « Démarrer »), s'il écrit une variable qui déclenche B (Jeedom relance
+   * à chaque écriture, même sans changement), ou s'il met à jour une commande info qui déclenche B (action « event »,
+   * ou commande action d'un virtuel qui met à jour son info). Les actions désactivées dans le bloc sont ignorées.
+   */
+  private static function scenarioLaunchGraph() {
+    $scenarios = auditsanteIndex::scenarios();
+    $content = auditsanteIndex::scenarioContent();
+    $cmds = auditsanteIndex::cmds();
+    $byVariable = array();
+    $byCmd = array();
+    foreach ($scenarios as $id => $scenario) {
+      if ($scenario->getIsActive() != 1) {
+        continue;
+      }
+      foreach (auditsanteIndex::activeTriggers($scenario) as $trigger) {
+        if (preg_match('/^#(\d+)#$/', $trigger, $match)) {
+          $byCmd[(int) $match[1]][] = $id;
+        } elseif (preg_match('/^#variable\((.+)\)#$/i', $trigger, $match)) {
+          $byVariable[trim($match[1], " \"'")][] = $id;
+        }
+      }
+    }
+    $graph = array();
+    $add = function ($_from, $_to, $_why) use (&$graph) {
+      if (!isset($graph[$_from][$_to])) {
+        $graph[$_from][$_to] = $_why;
+      }
+    };
+    $byInfo = function ($_from, $_infoId, $_label) use ($byCmd, $add) {
+      foreach (isset($byCmd[$_infoId]) ? $byCmd[$_infoId] : array() as $target) {
+        $add($_from, $target, sprintf(__('%s, qui déclenche %s', __FILE__), $_label, auditsanteIndex::scenarioName($target)));
+      }
+    };
+    foreach ($scenarios as $id => $scenario) {
+      if ($scenario->getIsActive() != 1 || !isset($content['places'][$id])) {
+        continue;
+      }
+      foreach ($content['places'][$id] as $place) {
+        if ($place['type'] != 'action') {
+          continue;
+        }
+        $options = json_decode($place['options'], true);
+        $options = is_array($options) ? $options : array();
+        if (isset($options['enable']) && (string) $options['enable'] === '0') {
+          continue;
+        }
+        $expression = trim($place['expression']);
+        if ($expression == 'scenario') {
+          $target = isset($options['scenario_id']) ? (int) $options['scenario_id'] : 0;
+          $action = isset($options['action']) ? $options['action'] : '';
+          if (in_array($action, array('start', 'startsync')) && isset($scenarios[$target]) && $scenarios[$target]->getIsActive() == 1) {
+            $add($id, $target, sprintf(__('lance %s', __FILE__), auditsanteIndex::scenarioName($target)));
+          }
+        } elseif ($expression == 'variable') {
+          $name = isset($options['name']) ? trim((string) $options['name']) : '';
+          foreach (($name !== '' && isset($byVariable[$name])) ? $byVariable[$name] : array() as $target) {
+            $add($id, $target, sprintf(__('écrit la variable « %s », qui déclenche %s', __FILE__), $name, auditsanteIndex::scenarioName($target)));
+          }
+        } elseif ($expression == 'event') {
+          if (isset($options['cmd']) && preg_match('/^#(\d+)#$/', trim((string) $options['cmd']), $match)) {
+            $byInfo($id, (int) $match[1], sprintf(__('met à jour %s', __FILE__), auditsanteIndex::cmdName((int) $match[1])));
+          }
+        } elseif (preg_match('/^#(\d+)#$/', $expression, $match) && isset($cmds[(int) $match[1]])) {
+          // Commande action d'un virtuel : elle met à jour sa commande info liée
+          $cmd = $cmds[(int) $match[1]];
+          $infoId = self::configuration($cmd, 'infoId');
+          if ($cmd['type'] == 'action' && $cmd['eqType'] == 'virtual' && is_numeric($infoId) && isset($cmds[(int) $infoId])) {
+            $byInfo($id, (int) $infoId, sprintf(__('exécute %s', __FILE__), auditsanteIndex::cmdName((int) $match[1])));
+          }
+        }
+      }
+    }
+    return $graph;
+  }
+
+  /** Composantes fortement connexes d'un graphe {nœud => {voisin => ...}} (algorithme de Tarjan). */
+  private static function stronglyConnected($_graph) {
+    $index = 0;
+    $indexes = array();
+    $low = array();
+    $stack = array();
+    $onStack = array();
+    $components = array();
+    $visit = function ($_node) use (&$visit, &$index, &$indexes, &$low, &$stack, &$onStack, &$components, $_graph) {
+      $indexes[$_node] = $low[$_node] = $index++;
+      $stack[] = $_node;
+      $onStack[$_node] = true;
+      foreach (isset($_graph[$_node]) ? array_keys($_graph[$_node]) : array() as $next) {
+        if (!isset($indexes[$next])) {
+          $visit($next);
+          $low[$_node] = min($low[$_node], $low[$next]);
+        } elseif (!empty($onStack[$next])) {
+          $low[$_node] = min($low[$_node], $indexes[$next]);
+        }
+      }
+      if ($low[$_node] == $indexes[$_node]) {
+        $component = array();
+        do {
+          $node = array_pop($stack);
+          unset($onStack[$node]);
+          $component[] = $node;
+        } while ($node != $_node);
+        $components[] = $component;
+      }
+    };
+    foreach (array_keys($_graph) as $node) {
+      if (!isset($indexes[$node])) {
+        $visit($node);
+      }
+    }
+    return $components;
+  }
+
+  /** Plus court chemin qui part de $_start et y revient, sans sortir de la composante : liste de nœuds [start, ..., start]. */
+  private static function cyclePath($_graph, $_start, $_component) {
+    $inside = array_flip($_component);
+    $previous = array();
+    $queue = array($_start);
+    while (count($queue) > 0) {
+      $node = array_shift($queue);
+      foreach (array_keys($_graph[$node]) as $next) {
+        if (!isset($inside[$next])) {
+          continue;
+        }
+        if ($next == $_start) {
+          $path = array($_start, $node);
+          while ($node != $_start) {
+            $node = $previous[$node];
+            $path[] = $node;
+          }
+          return array_reverse($path);
+        }
+        if (!isset($previous[$next])) {
+          $previous[$next] = $node;
+          $queue[] = $next;
+        }
+      }
+    }
+    return array($_start, $_start);
+  }
+
+  private static function check_scenario_loops() {
+    $scenarios = auditsanteIndex::scenarios();
+    $graph = self::scenarioLaunchGraph();
+    $keys = self::excludedKeys('scenario_loops');
+    $voluntary = array();
+    $items = array();
+    foreach (self::stronglyConnected($graph) as $component) {
+      sort($component);
+      $start = $component[0];
+      if (count($component) == 1) {
+        // Un scénario qui se relance lui-même pendant qu'il tourne est ignoré par Jeedom, sauf s'il autorise plusieurs lancements simultanés
+        if (!isset($graph[$start][$start]) || $scenarios[$start]->getConfiguration('allowMultiInstance', 0) != 1) {
+          continue;
+        }
+      }
+      $path = self::cyclePath($graph, $start, $component);
+      $steps = array();
+      for ($i = 0; $i < count($path) - 1; $i++) {
+        $steps[] = (($i == 0) ? '' : auditsanteIndex::scenarioName($path[$i]) . ' ') . $graph[$path[$i]][$path[$i + 1]];
+      }
+      $item = self::item(auditsanteIndex::scenarioName($start) . ' : ' . implode(' ; ', $steps)
+        . (count($component) > count($path) - 1 ? ' (' . sprintf(__('%d scénarios liés au total', __FILE__), count($component)) . ')' : ''), auditsanteIndex::scenarioUrl($start));
+      if (!self::isVoluntary($item, 'loop:' . implode(',', $component), $keys, $voluntary)) {
+        $items[] = $item;
+      }
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(__('Aucune boucle entre scénarios.', __FILE__)), $voluntary);
+    }
+    return self::withVoluntary(self::warn(sprintf(__('%d boucle(s) possible(s) entre scénarios.', __FILE__), count($items)), $items), $voluntary);
+  }
+
+  /**
+   * Problème d'une programmation cron, ou chaîne vide si elle se déclenche. Une programmation qui n'a pas la forme
+   * d'un cron (expression avec #...#, heure 1430) est évaluée par Jeedom et n'est pas vérifiée.
+   */
+  private static function scheduleProblem($_schedule) {
+    $schedule = trim($_schedule);
+    $fields = preg_split('/\s+/', $schedule);
+    if (strpos($schedule, '#') !== false || strpos($schedule, '(') !== false || !in_array(count($fields), array(5, 6)) || !class_exists('Cron\CronExpression')) {
+      return '';
+    }
+    $fixed = function_exists('checkAndFixCron') ? checkAndFixCron($schedule) : implode(' ', array_slice($fields, 0, 5));
+    if ($fixed === '') {
+      return __('programmation invalide', __FILE__);
+    }
+    try {
+      $cron = class_exists('Cron\FieldFactory') ? new Cron\CronExpression($fixed, new Cron\FieldFactory) : new Cron\CronExpression($fixed);
+      $next = $cron->getNextRunDate();
+    } catch (Throwable $e) {
+      return __('programmation invalide ou impossible', __FILE__);
+    }
+    // Sixième champ : l'année (Jeedom ne lance la programmation que cette année-là)
+    if (count($fields) == 6 && is_numeric($fields[5])) {
+      $year = (int) $fields[5];
+      if ($year < (int) date('Y') || ($year == (int) date('Y') && (int) $next->format('Y') > $year)) {
+        return __('date passée', __FILE__);
+      }
+    }
+    return '';
+  }
+
+  private static function check_scenario_bad_schedule() {
+    $keys = self::excludedKeys('scenario_bad_schedule');
+    $voluntary = array();
+    $items = array();
+    $dead = 0;
+    foreach (auditsanteIndex::scenarios() as $id => $scenario) {
+      if ($scenario->getIsActive() != 1 || !in_array($scenario->getMode(), array('schedule', 'all'))) {
+        continue;
+      }
+      $schedules = auditsanteIndex::scenarioSchedules($scenario);
+      $problems = array();
+      foreach ($schedules as $schedule) {
+        $problem = self::scheduleProblem($schedule);
+        if ($problem !== '') {
+          $problems[] = '« ' . $schedule . ' » (' . $problem . ')';
+        }
+      }
+      if (count($problems) == 0) {
+        continue;
+      }
+      $never = (count($problems) == count($schedules) && count(auditsanteIndex::activeTriggers($scenario)) == 0);
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . implode(', ', $problems)
+        . ($never ? ' - ' . __('ne se lance jamais tout seul', __FILE__) : ''), auditsanteIndex::scenarioUrl($id));
+      if (self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        continue;
+      }
+      if ($never) {
+        $dead++;
+      }
+      $items[] = $item;
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(__('Toutes les programmations des scénarios actifs peuvent se déclencher.', __FILE__)), $voluntary);
+    }
+    $detail = sprintf(__('%d scénario(s) avec une programmation qui ne se déclenche jamais, dont %d qui ne se lancent plus du tout.', __FILE__), count($items), $dead);
+    return self::withVoluntary(($dead > 0) ? self::fail($detail, $items) : self::warn($detail, $items), $voluntary);
+  }
+
+  private static function check_scenario_action_trigger() {
+    $cmds = auditsanteIndex::cmds();
+    $items = array();
+    $dead = 0;
+    foreach (auditsanteIndex::scenarios() as $id => $scenario) {
+      if ($scenario->getIsActive() != 1) {
+        continue;
+      }
+      $triggers = auditsanteIndex::activeTriggers($scenario);
+      $actions = array();
+      foreach ($triggers as $trigger) {
+        if (preg_match('/^#(\d+)#$/', $trigger, $match) && isset($cmds[(int) $match[1]]) && $cmds[(int) $match[1]]['type'] == 'action') {
+          $actions[] = auditsanteIndex::cmdName((int) $match[1]);
+        }
+      }
+      if (count($actions) == 0) {
+        continue;
+      }
+      $hasSchedule = ($scenario->getMode() == 'all' && count(auditsanteIndex::scenarioSchedules($scenario)) > 0);
+      $never = (count($actions) == count($triggers) && !$hasSchedule);
+      if ($never) {
+        $dead++;
+      }
+      $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . implode(', ', $actions)
+        . ($never ? ' - ' . __('ne se lance jamais tout seul', __FILE__) : ''), auditsanteIndex::scenarioUrl($id));
+    }
+    if (count($items) == 0) {
+      return self::pass(__('Aucun scénario déclenché par une commande action.', __FILE__));
+    }
+    $detail = sprintf(__('%d scénario(s) déclenché(s) par une commande action, dont %d qui ne se lancent jamais tout seuls.', __FILE__), count($items), $dead);
+    return ($dead > 0) ? self::fail($detail, $items) : self::warn($detail, $items);
+  }
+
+  /** Durée d'exécution au-delà de laquelle un scénario en cours est signalé (secondes) */
+  const LONG_RUN = 3600;
+
+  private static function check_scenario_long_running() {
+    $keys = self::excludedKeys('scenario_long_running');
+    $voluntary = array();
+    $items = array();
+    foreach (auditsanteIndex::scenarios() as $id => $scenario) {
+      if ($scenario->getState() != 'in progress') {
+        continue;
+      }
+      $start = strtotime((string) $scenario->getLastLaunch());
+      if ($start === false || $start <= 0 || time() - $start < self::LONG_RUN) {
+        continue;
+      }
+      $hours = (int) floor((time() - $start) / 3600);
+      $notes = array();
+      if ($scenario->getConfiguration('allowMultiInstance', 0) != 1) {
+        $notes[] = __('ses déclenchements sont ignorés tant qu\'il tourne', __FILE__);
+      }
+      $timeout = $scenario->getTimeout();
+      if (!is_numeric($timeout) || (int) $timeout == 0) {
+        $notes[] = __('aucun délai maximal d\'exécution', __FILE__);
+      }
+      $item = self::item(auditsanteIndex::scenarioName($id) . ' : '
+        . sprintf(__('en cours depuis le %s (%d h)', __FILE__), auditsanteTools::formatDateTime($scenario->getLastLaunch()), $hours)
+        . (count($notes) > 0 ? ' (' . implode(', ', $notes) . ')' : ''), auditsanteIndex::scenarioUrl($id));
+      if (!self::isVoluntary($item, 'scenario:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(__('Aucun scénario en cours depuis plus d\'une heure.', __FILE__)), $voluntary);
+    }
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) en cours depuis plus d\'une heure.', __FILE__), count($items)), $items), $voluntary);
   }
 
   /* ************************************************************************************ */
   /*                                   Équipements                                        */
   /* ************************************************************************************ */
 
-  private static function check_eq_plugin_missing() {
+  /** Équipements dont le plugin est désactivé ou non installé : {plugin => [eqLogic ids]} */
+  private static function ghostEqLogics() {
     $plugins = auditsanteIndex::plugins();
     $byPlugin = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
@@ -920,6 +1504,12 @@ class auditsanteChecks {
       }
       $byPlugin[$type][] = $id;
     }
+    return $byPlugin;
+  }
+
+  private static function check_eq_plugin_missing() {
+    $plugins = auditsanteIndex::plugins();
+    $byPlugin = self::ghostEqLogics();
     if (count($byPlugin) == 0) {
       return self::pass(__('Tous les équipements appartiennent à un plugin actif.', __FILE__));
     }
@@ -942,22 +1532,60 @@ class auditsanteChecks {
         . ' - ' . implode(', ', $names) . (count($ids) > 5 ? '...' : ''), $installed ? 'index.php?v=d&p=plugin&id=' . urlencode($type) : null);
     }
     $detail = sprintf(__('%d équipement(s) de %d plugin(s) supprimé(s) ou désactivé(s).', __FILE__), $total, count($byPlugin));
-    return $missing ? self::fail($detail, $items) : self::warn($detail, $items);
+    // Correction automatique réservée aux plugins non installés : un plugin désactivé peut être réactivé
+    return $missing ? self::fail($detail, $items) : self::noFix(self::warn($detail, $items));
+  }
+
+  private static function fix_eq_plugin_missing() {
+    $plugins = auditsanteIndex::plugins();
+    $count = 0;
+    $errors = 0;
+    foreach (self::ghostEqLogics() as $type => $ids) {
+      // Plugin installé (désactivé), ou classe chargée par un autre plugin : pas touché
+      if (isset($plugins[$type]) || $type == 'auditsante' || class_exists($type, false)) {
+        continue;
+      }
+      foreach ($ids as $id) {
+        $eqLogic = eqLogic::byId($id);
+        if (!is_object($eqLogic) || $eqLogic->getEqType_name() != $type) {
+          continue;
+        }
+        // Sans la classe du plugin, Jeedom charge un eqLogic de base : remove() supprime ses commandes,
+        // leur historique et leurs liens, et inscrit les noms dans l'historique des suppressions.
+        try {
+          $eqLogic->remove();
+          $count++;
+        } catch (Throwable $e) {
+          $errors++;
+          log::add('auditsante', 'error', 'Suppression de l\'équipement ' . $id . ' (' . $type . ') : ' . $e->getMessage());
+        }
+      }
+    }
+    $message = sprintf(__('%d équipement(s) supprimé(s) avec leurs commandes.', __FILE__), $count);
+    if ($errors > 0) {
+      $message .= ' ' . sprintf(__('%d échec(s), voir le log du plugin.', __FILE__), $errors);
+    }
+    return $message;
   }
 
   private static function check_eq_timeout() {
+    $keys = self::excludedKeys('eq_timeout');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       if ($eqLogic['isEnable'] != 1 || self::eqStatus($eqLogic, 'timeout', 0) != 1) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ') : '
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ') : '
         . sprintf(__('dernière communication le %s', __FILE__), auditsanteTools::formatDay(self::eqStatus($eqLogic, 'lastCommunication', ''))), auditsanteIndex::eqLogicUrl($id));
+      if (!self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun équipement en timeout.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun équipement en timeout.', __FILE__)), $voluntary);
     }
-    return self::fail(sprintf(__('%d équipement(s) en timeout.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::fail(sprintf(__('%d équipement(s) en timeout.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_eq_battery() {
@@ -999,6 +1627,8 @@ class auditsanteChecks {
     $days = self::setting('silentDays', 30);
     $limit = time() - $days * 86400;
     $cmds = auditsanteIndex::cmds();
+    $keys = self::excludedKeys('eq_silent');
+    $voluntary = array();
     $items = array();
     $ages = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
@@ -1025,24 +1655,30 @@ class auditsanteChecks {
       if ($infos == 0 || $latest >= $limit) {
         continue;
       }
-      $ages[$id] = $latest;
-      $items[$id] = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ') : '
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ') : '
         . ($latest == 0 ? __('aucune valeur reçue', __FILE__) : sprintf(__('dernière valeur le %s', __FILE__), date('d/m/Y', $latest))), auditsanteIndex::eqLogicUrl($id));
+      if (self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
+        continue;
+      }
+      $ages[$id] = $latest;
+      $items[$id] = $item;
     }
     if (count($items) == 0) {
-      return self::pass(sprintf(__('Tous les équipements actifs ont reçu une valeur depuis moins de %d jours.', __FILE__), $days));
+      return self::withVoluntary(self::pass(sprintf(__('Tous les équipements actifs ont reçu une valeur depuis moins de %d jours.', __FILE__), $days)), $voluntary);
     }
     asort($ages);
     $sorted = array();
     foreach (array_keys($ages) as $id) {
       $sorted[] = $items[$id];
     }
-    return self::warn(sprintf(__('%d équipement(s) sans valeur reçue depuis plus de %d jours.', __FILE__), count($items), $days), $sorted);
+    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) sans valeur reçue depuis plus de %d jours.', __FILE__), count($items), $days), $sorted), $voluntary);
   }
 
   private static function check_eq_unused() {
     $cmds = auditsanteIndex::cmds();
     $byEq = auditsanteIndex::cmdsByEqLogic();
+    $keys = self::excludedKeys('eq_unused');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       if ($eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] == 1 || self::isSelf($eqLogic)) {
@@ -1058,58 +1694,206 @@ class auditsanteChecks {
       if ($historized || count(auditsanteIndex::externalUsersOfEqLogic($id)) > 0) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')', auditsanteIndex::eqLogicUrl($id));
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')', auditsanteIndex::eqLogicUrl($id));
+      if (!self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun équipement orphelin.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun équipement orphelin.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d équipement(s) actif(s), masqué(s) et utilisé(s) nulle part.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) actif(s), masqué(s) et utilisé(s) nulle part.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_eq_disabled() {
+    $keys = self::excludedKeys('eq_disabled');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       if ($eqLogic['isEnable'] == 1) {
         continue;
       }
       $users = auditsanteIndex::externalUsersOfEqLogic($id);
-      $items[] = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')'
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')'
         . (count($users) > 0 ? ' - ' . __('encore utilisé par', __FILE__) . ' ' . self::usersSummary($users) : ''), auditsanteIndex::eqLogicUrl($id));
+      if (!self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun équipement désactivé.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun équipement désactivé.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d équipement(s) désactivé(s).', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) désactivé(s).', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_eq_no_object() {
     $objects = auditsanteIndex::objects();
+    $keys = self::excludedKeys('eq_no_object');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       if ($eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] != 1 || self::isSelf($eqLogic) || ($eqLogic['object_id'] !== null && isset($objects[$eqLogic['object_id']]))) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')', auditsanteIndex::eqLogicUrl($id));
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')', auditsanteIndex::eqLogicUrl($id));
+      if (!self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Tous les équipements visibles sont rangés dans un objet.', __FILE__));
+      return self::withVoluntary(self::pass(__('Tous les équipements visibles sont rangés dans un objet.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d équipement(s) visible(s) sans objet parent.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) visible(s) sans objet parent.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_eq_no_cmd() {
     $byEq = auditsanteIndex::cmdsByEqLogic();
+    $keys = self::excludedKeys('eq_no_cmd');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       if (!empty($byEq[$id]) || self::isSelf($eqLogic)) {
         continue;
       }
-      $items[] = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')' . ($eqLogic['isEnable'] == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::eqLogicUrl($id));
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')' . ($eqLogic['isEnable'] == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::eqLogicUrl($id));
+      if (!self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Tous les équipements ont au moins une commande.', __FILE__));
+      return self::withVoluntary(self::pass(__('Tous les équipements ont au moins une commande.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d équipement(s) sans commande.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) sans commande.', __FILE__), count($items)), $items), $voluntary);
+  }
+
+  private static function check_eq_duplicate() {
+    $groups = array();
+    foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
+      $logicalId = trim((string) $eqLogic['logicalId']);
+      if ($logicalId === '' || self::isSelf($eqLogic)) {
+        continue;
+      }
+      $groups[$eqLogic['eqType_name'] . "\n" . $logicalId][] = $id;
+    }
+    $eqLogics = auditsanteIndex::eqLogics();
+    $keys = self::excludedKeys('eq_duplicate');
+    $voluntary = array();
+    $items = array();
+    foreach ($groups as $group => $ids) {
+      if (count($ids) < 2) {
+        continue;
+      }
+      list($plugin, $logicalId) = explode("\n", $group, 2);
+      $names = array();
+      foreach ($ids as $id) {
+        $names[] = auditsanteIndex::eqLogicName($id) . ($eqLogics[$id]['isEnable'] == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')');
+      }
+      $item = self::item(sprintf(__('Plugin %s, identifiant %s', __FILE__), $plugin, $logicalId) . ' : ' . implode(', ', $names), auditsanteIndex::eqLogicUrl($ids[0]));
+      if (!self::isVoluntary($item, 'duplicate:' . mb_substr($plugin . ':' . $logicalId, 0, 200), $keys, $voluntary)) {
+        $items[] = $item;
+      }
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(__('Aucun équipement en double.', __FILE__)), $voluntary);
+    }
+    return self::withVoluntary(self::warn(sprintf(__('%d appareil(s) associé(s) à plusieurs équipements.', __FILE__), count($items)), $items), $voluntary);
+  }
+
+  /** Horizon de prévision des piles (jours) et durée minimale d'historique pour un calcul fiable (jours) */
+  const BATTERY_HORIZON = 90;
+  const BATTERY_MIN_SPAN = 14;
+
+  /**
+   * Pente du niveau de pile en points par jour (régression linéaire) depuis le dernier remplacement,
+   * ou null si l'historique est trop court. $_points : {timestamp => niveau}, triés par date.
+   */
+  private static function batterySlope($_points) {
+    // Remplacement de pile : hausse de plus de 10 points, le calcul repart de là
+    $segment = array();
+    $last = null;
+    foreach ($_points as $time => $value) {
+      if ($last !== null && $value - $last > 10) {
+        $segment = array();
+      }
+      $segment[$time] = $value;
+      $last = $value;
+    }
+    $times = array_keys($segment);
+    if (count($segment) < 3 || (end($times) - reset($times)) < self::BATTERY_MIN_SPAN * 86400) {
+      return null;
+    }
+    $n = count($segment);
+    $meanX = array_sum($times) / $n / 86400;
+    $meanY = array_sum($segment) / $n;
+    $num = 0;
+    $den = 0;
+    foreach ($segment as $time => $value) {
+      $x = $time / 86400 - $meanX;
+      $num += $x * ($value - $meanY);
+      $den += $x * $x;
+    }
+    return ($den > 0) ? $num / $den : null;
+  }
+
+  private static function check_eq_battery_forecast() {
+    $eqLogics = auditsanteIndex::eqLogics();
+    $danger = (int) config::byKey('battery::danger', 'core', 5);
+    $ids = array();
+    foreach (auditsanteIndex::cmds() as $id => $cmd) {
+      if ($cmd['type'] == 'info' && $cmd['generic_type'] == 'BATTERY' && $cmd['isHistorized'] == 1
+        && isset($eqLogics[$cmd['eqLogic_id']]) && $eqLogics[$cmd['eqLogic_id']]['isEnable'] == 1) {
+        $ids[] = (int) $id;
+      }
+    }
+    if (count($ids) == 0) {
+      return self::info(__('Aucune commande de batterie historisée (type générique Batterie) : pas de prévision possible.', __FILE__));
+    }
+    // Une moyenne par jour suffit, et limite le volume lu
+    $in = implode(',', $ids);
+    $since = date('Y-m-d H:i:s', time() - 180 * 86400);
+    $rows = self::query('SELECT cmd_id, DATE(datetime) AS day, AVG(value) AS level FROM ('
+      . 'SELECT cmd_id, datetime, value FROM history WHERE cmd_id IN (' . $in . ') AND datetime >= :since1 '
+      . 'UNION ALL SELECT cmd_id, datetime, value FROM historyArch WHERE cmd_id IN (' . $in . ') AND datetime >= :since2'
+      . ') h GROUP BY cmd_id, DATE(datetime) ORDER BY cmd_id, day', array('since1' => $since, 'since2' => $since));
+    $series = array();
+    foreach ($rows as $row) {
+      if (is_numeric($row['level'])) {
+        $series[(int) $row['cmd_id']][strtotime($row['day'])] = (float) $row['level'];
+      }
+    }
+    $cmds = auditsanteIndex::cmds();
+    $items = array();
+    $remaining = array();
+    foreach ($series as $cmdId => $points) {
+      ksort($points);
+      $slope = self::batterySlope($points);
+      if ($slope === null || $slope >= 0) {
+        continue;
+      }
+      $eqLogicId = $cmds[$cmdId]['eqLogic_id'];
+      $threshold = (int) self::configuration($eqLogics[$eqLogicId], 'battery_danger_threshold', $danger);
+      $level = end($points);
+      if ($level <= $threshold) {
+        continue; // Déjà sous le seuil critique : contrôle « Piles faibles »
+      }
+      $days = (int) floor(($level - $threshold) / -$slope);
+      if ($days > self::BATTERY_HORIZON) {
+        continue;
+      }
+      $remaining[$eqLogicId] = $days;
+      $items[$eqLogicId] = self::item(auditsanteIndex::eqLogicName($eqLogicId) . ' : '
+        . sprintf(__('%d %% aujourd\'hui, seuil critique (%d %%) dans environ %d jours', __FILE__), round($level), $threshold, $days)
+        . ' (' . sprintf(__('baisse de %s point(s) par semaine', __FILE__), str_replace('.', ',', (string) round(-$slope * 7, 1))) . ')', auditsanteIndex::eqLogicUrl($eqLogicId));
+    }
+    if (count($items) == 0) {
+      return self::pass(sprintf(__('Aucune pile n\'atteindra le seuil critique dans les %d prochains jours (%d commande(s) de batterie suivie(s)).', __FILE__), self::BATTERY_HORIZON, count($ids)));
+    }
+    asort($remaining);
+    $sorted = array();
+    foreach (array_keys($remaining) as $id) {
+      $sorted[] = $items[$id];
+    }
+    return self::info(sprintf(__('%d pile(s) atteindront le seuil critique dans les %d prochains jours.', __FILE__), count($sorted), self::BATTERY_HORIZON), $sorted);
   }
 
   /* ************************************************************************************ */
@@ -1282,6 +2066,116 @@ class auditsanteChecks {
     return self::info(sprintf(__('%d commande(s) affichée(s) sans type générique.', __FILE__), $total), $items);
   }
 
+  /** Types génériques et unités des mesures physiques, qui varient toujours un peu quand la sonde fonctionne */
+  const MEASURE_TYPES = array('TEMPERATURE', 'HUMIDITY', 'PRESSURE', 'CO2', 'BRIGHTNESS', 'UV', 'NOISE', 'AIR_QUALITY');
+  const MEASURE_UNITS = array('°C', '°F', 'hPa', 'mbar', 'ppm', 'lux', 'lx', 'dB');
+
+  /** Valeur, date de dernière valeur reçue et date de dernier changement d'une commande info (cache du core). */
+  private static function cmdCache($_cmdId) {
+    $cache = cache::byKey('cmdCacheAttr' . $_cmdId)->getValue();
+    return array(
+      'value' => utils::getJsonAttr($cache, 'value', null),
+      'collectDate' => utils::getJsonAttr($cache, 'collectDate', ''),
+      'valueDate' => utils::getJsonAttr($cache, 'valueDate', ''),
+    );
+  }
+
+  /** Commandes info numériques d'équipements actifs (hors plugin lui-même) : id => ligne */
+  private static function activeNumericInfos() {
+    $eqLogics = auditsanteIndex::eqLogics();
+    $return = array();
+    foreach (auditsanteIndex::cmds() as $id => $cmd) {
+      $eqLogic = isset($eqLogics[$cmd['eqLogic_id']]) ? $eqLogics[$cmd['eqLogic_id']] : null;
+      if ($cmd['type'] == 'info' && $cmd['subType'] == 'numeric' && $eqLogic !== null && $eqLogic['isEnable'] == 1 && !self::isSelf($eqLogic)) {
+        $return[$id] = $cmd;
+      }
+    }
+    return $return;
+  }
+
+  /** Unité d'une commande. */
+  private static function cmdUnit($_cmd) {
+    return isset($_cmd['unite']) ? trim((string) $_cmd['unite']) : '';
+  }
+
+  /** Vrai pour une sonde de température (type générique ou unité). */
+  private static function isTemperature($_cmd) {
+    return $_cmd['generic_type'] == 'TEMPERATURE' || in_array(self::cmdUnit($_cmd), array('°C', '°F'));
+  }
+
+  private static function check_cmd_frozen() {
+    $days = self::setting('frozenDays', 7);
+    $keys = self::excludedKeys('cmd_frozen');
+    $voluntary = array();
+    $items = array();
+    $ages = array();
+    foreach (self::activeNumericInfos() as $id => $cmd) {
+      if (!in_array($cmd['generic_type'], self::MEASURE_TYPES) && !in_array(self::cmdUnit($cmd), self::MEASURE_UNITS)) {
+        continue;
+      }
+      $cache = self::cmdCache($id);
+      $collect = auditsanteTools::daysSince($cache['collectDate']);
+      $change = auditsanteTools::daysSince($cache['valueDate']);
+      // La valeur arrive encore (moins de 2 jours) mais n'a pas changé depuis le délai
+      if ($collect === null || $change === null || $collect > 1 || $change < $days) {
+        continue;
+      }
+      $item = self::item(auditsanteIndex::cmdName($id) . ' : '
+        . sprintf(__('%s depuis le %s (%d jours), dernière valeur reçue le %s', __FILE__), $cache['value'] . (self::cmdUnit($cmd) !== '' ? ' ' . self::cmdUnit($cmd) : ''),
+          auditsanteTools::formatDay($cache['valueDate']), $change, auditsanteTools::formatDay($cache['collectDate'])), auditsanteIndex::cmdUrl($id));
+      if (self::isVoluntary($item, 'cmd:' . $id, $keys, $voluntary)) {
+        continue;
+      }
+      $ages[$id] = $change;
+      $items[$id] = $item;
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(sprintf(__('Aucune mesure figée depuis plus de %d jours.', __FILE__), $days)), $voluntary);
+    }
+    arsort($ages);
+    $sorted = array();
+    foreach (array_keys($ages) as $id) {
+      $sorted[] = $items[$id];
+    }
+    return self::withVoluntary(self::warn(sprintf(__('%d mesure(s) reçue(s) sans changer de valeur depuis plus de %d jours.', __FILE__), count($sorted), $days), $sorted), $voluntary);
+  }
+
+  private static function check_cmd_out_of_range() {
+    $keys = self::excludedKeys('cmd_out_of_range');
+    $voluntary = array();
+    $items = array();
+    foreach (self::activeNumericInfos() as $id => $cmd) {
+      $value = self::cmdCache($id)['value'];
+      if ($value === null || $value === '' || !is_numeric($value)) {
+        continue;
+      }
+      $value = (float) $value;
+      $unit = self::cmdUnit($cmd);
+      $shown = str_replace('.', ',', (string) $value) . ($unit !== '' ? ' ' . $unit : '');
+      $min = self::configuration($cmd, 'minValue');
+      $max = self::configuration($cmd, 'maxValue');
+      $problem = '';
+      if (self::isTemperature($cmd) && in_array($value, array(-127.0, 85.0), true)) {
+        $problem = sprintf(__('%s, valeur d\'une sonde DS18B20 en défaut', __FILE__), $shown);
+      } elseif (is_numeric($min) && $value < (float) $min) {
+        $problem = sprintf(__('%s, sous le minimum configuré (%s)', __FILE__), $shown, $min);
+      } elseif (is_numeric($max) && (float) $max > (is_numeric($min) ? (float) $min : -INF) && $value > (float) $max) {
+        $problem = sprintf(__('%s, au-dessus du maximum configuré (%s)', __FILE__), $shown, $max);
+      }
+      if ($problem === '') {
+        continue;
+      }
+      $item = self::item(auditsanteIndex::cmdName($id) . ' : ' . $problem, 'index.php?v=d&modal=cmd.configure&cmd_id=' . $id);
+      if (!self::isVoluntary($item, 'cmd:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(__('Aucune valeur hors des bornes configurées.', __FILE__)), $voluntary);
+    }
+    return self::withVoluntary(self::warn(sprintf(__('%d commande(s) avec une valeur aberrante.', __FILE__), count($items)), $items), $voluntary);
+  }
+
   /* ************************************************************************************ */
   /*                                   Objets, vues et designs                            */
   /* ************************************************************************************ */
@@ -1301,6 +2195,8 @@ class auditsanteChecks {
       }
     }
     $consumers = auditsanteIndex::consumers();
+    $keys = self::excludedKeys('object_empty');
+    $voluntary = array();
     $items = array();
     foreach ($objects as $id => $object) {
       if (isset($hasEq[$id]) || isset($hasChild[$id])) {
@@ -1309,31 +2205,42 @@ class auditsanteChecks {
       if (isset($consumers['object:' . $id]) && count($consumers['object:' . $id]['refs']['cmd']) > 0) {
         continue; // Résumé configuré
       }
-      $items[] = self::item('[' . $object['name'] . ']', 'index.php?v=d&p=object&id=' . $id);
+      $item = self::item('[' . $object['name'] . ']', 'index.php?v=d&p=object&id=' . $id);
+      if (!self::isVoluntary($item, 'object:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun objet vide.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun objet vide.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d objet(s) vide(s).', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d objet(s) vide(s).', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_view_empty() {
+    $keys = self::excludedKeys('view_empty');
+    $voluntary = array();
     $items = array();
     foreach (self::query('SELECT v.id, v.name FROM view v WHERE NOT EXISTS (SELECT 1 FROM viewZone z JOIN viewData d ON d.viewZone_id = z.id WHERE z.view_id = v.id)') as $row) {
-      $items[] = self::item(__('Vue', __FILE__) . ' [' . $row['name'] . ']', 'index.php?v=d&p=view&view_id=' . $row['id']);
+      $item = self::item(__('Vue', __FILE__) . ' [' . $row['name'] . ']', 'index.php?v=d&p=view&view_id=' . $row['id']);
+      if (!self::isVoluntary($item, 'view:' . $row['id'], $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     foreach (array('plan' => array('planHeader', 'planHeader_id', 'plan_id', __('Design', __FILE__)), 'plan3d' => array('plan3dHeader', 'plan3dHeader_id', 'plan3d_id', __('Design 3D', __FILE__))) as $table => $def) {
       if (!auditsanteIndex::tableExists($table) || !auditsanteIndex::tableExists($def[0])) {
         continue;
       }
       foreach (self::query('SELECT h.id, h.name FROM ' . $def[0] . ' h WHERE NOT EXISTS (SELECT 1 FROM ' . $table . ' p WHERE p.' . $def[1] . ' = h.id)') as $row) {
-        $items[] = self::item($def[3] . ' [' . $row['name'] . ']', 'index.php?v=d&p=' . $table . '&' . $def[2] . '=' . $row['id']);
+        $item = self::item($def[3] . ' [' . $row['name'] . ']', 'index.php?v=d&p=' . $table . '&' . $def[2] . '=' . $row['id']);
+        if (!self::isVoluntary($item, $table . ':' . $row['id'], $keys, $voluntary)) {
+          $items[] = $item;
+        }
       }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucune vue ni aucun design vide.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucune vue ni aucun design vide.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d vue(s) ou design(s) vide(s).', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d vue(s) ou design(s) vide(s).', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_widget_unused() {
@@ -1346,17 +2253,22 @@ class auditsanteChecks {
         $templates .= $cmd['template'];
       }
     }
+    $keys = self::excludedKeys('widget_unused');
+    $voluntary = array();
     $items = array();
     foreach (self::query('SELECT id, name, type, subtype FROM widgets') as $row) {
       if (strpos($templates, 'custom::' . $row['name'] . '"') !== false) {
         continue;
       }
-      $items[] = self::item($row['name'] . ' (' . $row['type'] . ' / ' . $row['subtype'] . ')', 'index.php?v=d&p=widgets&id=' . $row['id']);
+      $item = self::item($row['name'] . ' (' . $row['type'] . ' / ' . $row['subtype'] . ')', 'index.php?v=d&p=widgets&id=' . $row['id']);
+      if (!self::isVoluntary($item, 'widget:' . $row['id'], $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Tous les widgets personnalisés sont utilisés.', __FILE__));
+      return self::withVoluntary(self::pass(__('Tous les widgets personnalisés sont utilisés.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d widget(s) personnalisé(s) inutilisé(s).', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d widget(s) personnalisé(s) inutilisé(s).', __FILE__), count($items)), $items), $voluntary);
   }
 
   /* ************************************************************************************ */
@@ -1469,17 +2381,22 @@ class auditsanteChecks {
     foreach (auditsanteIndex::eqLogics() as $eqLogic) {
       $counts[$eqLogic['eqType_name']] = (isset($counts[$eqLogic['eqType_name']]) ? $counts[$eqLogic['eqType_name']] : 0) + 1;
     }
+    $keys = self::excludedKeys('plugin_disabled');
+    $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::plugins() as $id => $info) {
       if ($info['active']) {
         continue;
       }
-      $items[] = self::item($info['name'] . ' (' . $id . ') : ' . sprintf(__('%d équipement(s)', __FILE__), isset($counts[$id]) ? $counts[$id] : 0), 'index.php?v=d&p=plugin&id=' . urlencode($id));
+      $item = self::item($info['name'] . ' (' . $id . ') : ' . sprintf(__('%d équipement(s)', __FILE__), isset($counts[$id]) ? $counts[$id] : 0), 'index.php?v=d&p=plugin&id=' . urlencode($id));
+      if (!self::isVoluntary($item, 'plugin:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
     if (count($items) == 0) {
-      return self::pass(__('Aucun plugin désactivé.', __FILE__));
+      return self::withVoluntary(self::pass(__('Aucun plugin désactivé.', __FILE__)), $voluntary);
     }
-    return self::warn(sprintf(__('%d plugin(s) installé(s) mais désactivé(s).', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::warn(sprintf(__('%d plugin(s) installé(s) mais désactivé(s).', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_plugin_no_eq() {
@@ -1487,27 +2404,83 @@ class auditsanteChecks {
     foreach (auditsanteIndex::eqLogics() as $eqLogic) {
       $counts[$eqLogic['eqType_name']] = true;
     }
+    $keys = self::excludedKeys('plugin_no_eq');
+    $voluntary = array();
     $items = array();
+    $tools = 0;
     foreach (auditsanteIndex::plugins() as $id => $info) {
       if (!$info['active'] || isset($counts[$id])) {
         continue;
       }
-      $items[] = self::item($info['name'] . ' (' . $id . ')', 'index.php?v=d&p=plugin&id=' . urlencode($id));
+      if (!self::pluginHasEquipments($id)) {
+        $tools++;
+        continue;
+      }
+      $item = self::item($info['name'] . ' (' . $id . ')', 'index.php?v=d&p=plugin&id=' . urlencode($id));
+      if (!self::isVoluntary($item, 'plugin:' . $id, $keys, $voluntary)) {
+        $items[] = $item;
+      }
     }
+    $toolsDetail = ($tools > 0) ? ' ' . sprintf(__('%d plugin(s) qui ne gèrent pas d\'équipement (outils, thèmes) ne sont pas comptés.', __FILE__), $tools) : '';
     if (count($items) == 0) {
-      return self::pass(__('Tous les plugins actifs ont au moins un équipement.', __FILE__));
+      return self::withVoluntary(self::pass(__('Tous les plugins actifs ont au moins un équipement.', __FILE__) . $toolsDetail), $voluntary);
     }
-    return self::info(sprintf(__('%d plugin(s) actif(s) sans équipement.', __FILE__), count($items)), $items);
+    return self::withVoluntary(self::info(sprintf(__('%d plugin(s) actif(s) sans équipement.', __FILE__), count($items)) . $toolsDetail, $items), $voluntary);
+  }
+
+  /**
+   * Un plugin gère des équipements si sa page de configuration affiche la grille des équipements
+   * (eqLogicThumbnailContainer) ou un bouton d'ajout (data-action="add"). Les plugins outils (assistants, thèmes,
+   * tableaux de bord) n'ont ni l'un ni l'autre, ou pas de page du tout. Page illisible : on suppose que oui.
+   */
+  private static function pluginHasEquipments($_id) {
+    if (class_exists($_id) && !is_subclass_of($_id, 'eqLogic')) {
+      return false;
+    }
+    $file = auditsanteTools::jeedomRoot() . '/plugins/' . $_id . '/desktop/php/' . $_id . '.php';
+    if (!file_exists($file)) {
+      return false;
+    }
+    $page = @file_get_contents($file);
+    if ($page === false) {
+      return true;
+    }
+    return stripos($page, 'eqLogicThumbnailContainer') !== false || preg_match('/data-action\s*=\s*["\']add["\']/i', $page) === 1;
+  }
+
+  /**
+   * Libellé d'une configuration rangée sous un plugin absent. Certains plugins défectueux enregistrent leur
+   * configuration sous un chemin de fichier (…/plugins/<id>/plugin_info/info.json) ou sous « false », « null »,
+   * une chaîne vide... au lieu de leur identifiant.
+   */
+  private static function leftoverLabel($_plugin, $_plugins) {
+    if (preg_match('#plugins/([^/]+)/plugin_info#', $_plugin, $match)) {
+      $id = $match[1];
+      if ($id === 'false' || $id === 'null' || $id === '') {
+        return sprintf(__('Configuration enregistrée sous un chemin de fichier sans nom de plugin (%s)', __FILE__), $_plugin);
+      }
+      return sprintf(__('Configuration du plugin %s, enregistrée sous son chemin de fichier', __FILE__), $id)
+        . (isset($_plugins[$id]) ? ' (' . __('plugin installé, mais cette copie ne sert plus', __FILE__) . ')' : '');
+    }
+    if (in_array(strtolower(trim($_plugin)), array('', 'false', 'null', 'undefined', '0'))) {
+      return sprintf(__('Configuration sans nom de plugin (« %s »), écrite par un plugin défectueux', __FILE__), $_plugin);
+    }
+    return sprintf(__('Configuration du plugin %s', __FILE__), $_plugin);
   }
 
   private static function check_plugin_leftovers() {
     $plugins = auditsanteIndex::plugins();
     $items = array();
-    foreach (self::query("SELECT plugin, COUNT(*) AS n FROM config WHERE plugin <> 'core' GROUP BY plugin") as $row) {
-      if (isset($plugins[$row['plugin']])) {
-        continue;
+    $byPlugin = array();
+    foreach (self::query("SELECT plugin, `key` FROM config WHERE plugin <> 'core'") as $row) {
+      if (!isset($plugins[$row['plugin']])) {
+        $byPlugin[(string) $row['plugin']][] = (string) $row['key'];
       }
-      $items[] = self::item(sprintf(__('Configuration du plugin %s : %d paramètre(s)', __FILE__), $row['plugin'], $row['n']));
+    }
+    foreach ($byPlugin as $plugin => $keys) {
+      $text = self::leftoverLabel($plugin, $plugins) . ' : ' . sprintf(__('%d paramètre(s)', __FILE__), count($keys))
+        . ' (' . implode(', ', array_slice($keys, 0, 3)) . (count($keys) > 3 ? '...' : '') . ')';
+      $items[] = self::item($text);
     }
     foreach (self::query("SELECT logicalId, name FROM `update` WHERE type = 'plugin'") as $row) {
       if (isset($plugins[$row['logicalId']])) {
@@ -1526,45 +2499,181 @@ class auditsanteChecks {
   /* ************************************************************************************ */
 
   private static function check_variables_unused() {
-    $corpus = auditsanteIndex::corpus();
-    // Designs et vues : leur code HTML ou JS peut citer la variable par son seul nom, entre guillemets
-    $displays = '';
+    $corpus = auditsanteIndex::corpus() . auditsanteIndex::interactQueryActions();
+    $content = auditsanteIndex::scenarioContent();
+    // Code libre (blocs code des scénarios, HTML ou JS des designs et vues) : il peut citer la variable par son seul
+    // nom, entre guillemets, par exemple dans un tableau parcouru ensuite avec getData($nom)
+    $code = $content['codes'];
     foreach (auditsanteIndex::consumers() as $consumer) {
       if (in_array($consumer['kind'], array('plan', 'plan3d', 'view'))) {
-        $displays .= "\n" . $consumer['text'];
+        $code .= "\n" . $consumer['text'];
       }
     }
     // Guillemet tel qu'il peut être stocké : brut, échappé en JSON (\" , \\\"), ou en entité HTML (&quot; &#39;)
     $quote = '(?:\\\\*["\']|&quot;|&#0?34;|&#0?39;|&apos;)';
+    $dynamic = self::dynamicVariableNames($code, $corpus . $content['variableOptions'], $quote);
+    $excludedKeys = self::excludedKeys('variables_unused');
+    $excluded = array();
     $items = array();
     $total = 0;
+    $built = 0;
     foreach (self::query("SELECT id, `key`, `value` FROM dataStore WHERE type = 'scenario' AND link_id = -1") as $row) {
       $total++;
       $name = (string) $row['key'];
       if ($name === '') {
         continue;
       }
-      if (self::variableUsed($name, $corpus, $displays, $quote)) {
+      if (isset($excludedKeys[$name])) {
+        $excluded[] = $name;
+        continue;
+      }
+      if (self::variableUsed($name, $corpus, $code, $content['variableOptions'], $quote)) {
+        continue;
+      }
+      if (self::matchesDynamicName($name, $dynamic)) {
+        $built++;
         continue;
       }
       $value = (string) $row['value'];
       if (function_exists('mb_strlen') ? mb_strlen($value) > 40 : strlen($value) > 40) {
         $value = (function_exists('mb_substr') ? mb_substr($value, 0, 40) : substr($value, 0, 40)) . '...';
       }
-      $items[] = self::item($name . ' = ' . $value, 'index.php?v=d&modal=dataStore.management&type=scenario');
+      $item = self::item($name . ' = ' . $value, 'index.php?v=d&modal=dataStore.management&type=scenario');
+      $item['exclude'] = $name;
+      $items[] = $item;
     }
+    $detail = ($built > 0) ? ' ' . sprintf(__('%d variable(s) dont le nom est construit dans un bloc code ou avec un tag sont considérées comme utilisées.', __FILE__), $built) : '';
+    if (count($excluded) > 0) {
+      $detail .= ' ' . sprintf(__('%d variable(s) exclue(s) de l\'audit.', __FILE__), count($excluded));
+    }
+    sort($excluded, SORT_NATURAL | SORT_FLAG_CASE);
     if (count($items) == 0) {
-      return self::pass(sprintf(__('Les %d variable(s) sont utilisées.', __FILE__), $total));
+      return self::result('pass', sprintf(__('Les %d variable(s) sont utilisées.', __FILE__), $total) . $detail, array(), array('excluded' => $excluded));
     }
-    return self::warn(sprintf(__('%d variable(s) sur %d utilisée(s) nulle part.', __FILE__), count($items), $total), $items);
+    return self::result('warn', sprintf(__('%d variable(s) sur %d utilisée(s) nulle part.', __FILE__), count($items), $total) . $detail, $items, array('excluded' => $excluded));
+  }
+
+  /**
+   * Élément qu'on peut marquer comme voulu : il reçoit sa clé ; s'il est déjà marqué, il passe dans $_voluntary
+   * (affiché à part, plus compté) et la fonction retourne vrai.
+   */
+  private static function isVoluntary(&$_item, $_key, $_keys, &$_voluntary) {
+    $_item['exclude'] = $_key;
+    if (!isset($_keys[$_key])) {
+      return false;
+    }
+    $_voluntary[] = $_item;
+    return true;
+  }
+
+  /** Ajoute au résultat les éléments marqués comme voulus, et leur nombre au détail. */
+  private static function withVoluntary($_result, $_voluntary) {
+    if (count($_voluntary) > 0) {
+      $_result['detail'] .= ' ' . sprintf(__('%d exclu(s) de l\'audit, affiché(s) sans compter dans la note.', __FILE__), count($_voluntary));
+      $_result['excluded'] = $_voluntary;
+    }
+    return $_result;
+  }
+
+  /** Éléments exclus d'un contrôle par l'utilisateur (data/excluded.json) : {clé => {since, by}}. */
+  public static function excludedKeys($_id) {
+    $excluded = auditsanteStore::read('excluded');
+    return (isset($excluded[$_id]) && is_array($excluded[$_id])) ? $excluded[$_id] : array();
+  }
+
+  /**
+   * Morceaux de noms de variables construits dynamiquement : dans le code libre, texte entre guillemets collé à une
+   * concaténation ('tps_' . $eq, $eq . '_jour', 'a' + x en JS), à une interpolation ("tps_{$eq}_jour", `x_${i}`)
+   * ou à un format sprintf ('tps_%s_jour') ; dans les expressions, variable(tps_#tag#) ou "name":"tps_#tag#".
+   * Retourne {prefixes: [], suffixes: [], regex: []}.
+   */
+  private static function dynamicVariableNames($_code, $_corpus, $_quote) {
+    $prefixes = array();
+    $suffixes = array();
+    $regex = array();
+    $literal = '(["\'])((?:(?!\1)[^\\\\\n]|\\\\.){1,100})\1';
+    if ($_code !== '') {
+      if (preg_match_all('/' . $literal . '\s*[.+](?![.\d=+])/', $_code, $matches)) {
+        $prefixes = array_merge($prefixes, $matches[2]);
+      }
+      if (preg_match_all('/(?:[.+]=?)(?<![.+][.+])\s*' . $literal . '/', $_code, $matches)) {
+        $suffixes = array_merge($suffixes, $matches[2]);
+      }
+      // Interpolation et formats : le texte avant le premier morceau variable, et après le dernier
+      // (entre apostrophes, PHP n'interpole pas : seuls les formats sprintf comptent)
+      if (preg_match_all('/(["\'`])((?:(?!\1)[^\\\\\n]|\\\\.){1,100})\1/', $_code, $matches, PREG_SET_ORDER)) {
+        foreach ($matches as $match) {
+          $text = $match[2];
+          $format = '%(?:\d+\$)?[sd]';
+          $parts = preg_split('/' . ($match[1] == "'" ? $format : '\{?\$\{?[A-Za-z_][\w\[\]\'"\->]*\}?|' . $format) . '/', $text);
+          if (count($parts) > 1) {
+            $prefixes[] = $parts[0];
+            $suffixes[] = end($parts);
+          }
+        }
+      }
+      foreach ($prefixes as $text) {
+        $parts = preg_split('/%(?:\d+\$)?[sd]/', $text);
+        if (count($parts) > 1) {
+          $suffixes[] = end($parts);
+        }
+      }
+    }
+    // Tags Jeedom dans le nom : variable(tps_#trigger_name#) ou action variable dont le nom contient un tag
+    if (preg_match_all('/variable\s*\(\s*' . $_quote . '?([^,()"\']*#[^,()"\']*?)' . $_quote . '?\s*[,)]/i', $_corpus, $m1)
+      | preg_match_all('/' . $_quote . '(?:name|variable)' . $_quote . '\s*:\s*' . $_quote . '([^"\'\\\\&]*#[^"\'\\\\&]*)' . $_quote . '/i', $_corpus, $m2)) {
+      foreach (array_merge(isset($m1[1]) ? $m1[1] : array(), isset($m2[1]) ? $m2[1] : array()) as $text) {
+        $parts = preg_split('/#[^#]+#/', trim($text));
+        if (count($parts) < 2) {
+          continue;
+        }
+        $regex[] = '/^' . implode('.+', array_map(function ($_part) {
+          return preg_quote($_part, '/');
+        }, $parts)) . '$/i';
+      }
+    }
+    // Un morceau trop court ou sans lettre (« _ », « - », « 1 ») rapprocherait n'importe quel nom
+    $keep = function ($_list) {
+      $return = array();
+      foreach ($_list as $text) {
+        $text = stripslashes($text);
+        if (strlen($text) >= 3 && preg_match('/[a-z]/i', $text)) {
+          $return[strtolower($text)] = true;
+        }
+      }
+      return array_keys($return);
+    };
+    return array('prefixes' => $keep($prefixes), 'suffixes' => $keep($suffixes), 'regex' => array_unique($regex));
+  }
+
+  private static function matchesDynamicName($_name, $_dynamic) {
+    $name = strtolower($_name);
+    $length = strlen($name);
+    foreach ($_dynamic['prefixes'] as $prefix) {
+      if ($length > strlen($prefix) && strpos($name, $prefix) === 0) {
+        return true;
+      }
+    }
+    foreach ($_dynamic['suffixes'] as $suffix) {
+      if ($length > strlen($suffix) && substr($name, -strlen($suffix)) === $suffix) {
+        return true;
+      }
+    }
+    foreach ($_dynamic['regex'] as $regex) {
+      if (preg_match($regex, $_name)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
    * Une variable est utilisée si un élément la lit ou l'écrit : variable(nom) ou variable("nom", ...), champ
-   * « name » ou « variable » d'une action (JSON), setData/getData/removeData dans un bloc code, ou son nom entre
-   * guillemets dans le code d'un design ou d'une vue.
+   * « name » ou « variable » d'une action (JSON), setData/getData/removeData, ou son nom entre guillemets
+   * dans un bloc code de scénario ou dans le code d'un design ou d'une vue. Comme dataStore::getUsedBy() du core,
+   * accepte aussi le nom comme valeur de n'importe quel champ d'une action « variable » de scénario.
    */
-  private static function variableUsed($_name, $_corpus, $_displays, $_quote) {
+  private static function variableUsed($_name, $_corpus, $_code, $_variableOptions, $_quote) {
     if (stripos($_corpus, $_name) === false) {
       return false;
     }
@@ -1575,11 +2684,14 @@ class auditsanteChecks {
     if (preg_match('/' . $_quote . '(?:name|variable)' . $_quote . '\s*:\s*' . $_quote . $name . $_quote . '/i', $_corpus)) {
       return true;
     }
+    if (preg_match('/:\s*' . $_quote . $name . $_quote . '/i', $_variableOptions)) {
+      return true;
+    }
     // Bloc code d'un scénario : $scenario->setData('nom', ...), getData, removeData, scenario::setData, dataStore::byTypeLinkIdKey('scenario', -1, 'nom')
     if (preg_match('/(?:(?:set|get|remove)Data|byTypeLinkIdKey\s*\([^)]*?,)\s*\(?\s*' . $_quote . $name . $_quote . '/i', $_corpus)) {
       return true;
     }
-    return $_displays !== '' && stripos($_displays, $_name) !== false && preg_match('/' . $_quote . $name . $_quote . '/i', $_displays) === 1;
+    return $_code !== '' && stripos($_code, $_name) !== false && preg_match('/' . $_quote . $name . $_quote . '/i', $_code) === 1;
   }
 
   /** Variables rattachées à un scénario ou un équipement supprimé : [ligne] */
@@ -1661,6 +2773,96 @@ class auditsanteChecks {
       return self::pass($detail . ' ' . sprintf(__('Aucun fichier de plus de %s.', __FILE__), auditsanteTools::formatBytes($max)));
     }
     return self::warn($detail . ' ' . sprintf(__('%d fichier(s) de plus de %s.', __FILE__), count($items), auditsanteTools::formatBytes($max)), $items);
+  }
+
+  /** Nombre minimal d'occurrences en 24 heures pour qu'une erreur soit signalée, et volume lu à la fin de chaque log */
+  const LOG_ERRORS_MIN = 5;
+  const LOG_TAIL_BYTES = 4194304;
+
+  /**
+   * Erreurs des dernières 24 heures dans un log : {message normalisé => {count, last, sample}}.
+   * Format du core : « [2026-12-02 10:23:45][ERROR] message » ; format Apache (http.error) :
+   * « [Tue Dec 02 10:23:45.123456 2026] [php:error] ... ». Seule la fin du fichier est lue.
+   */
+  private static function logErrors($_path, $_since) {
+    $size = (int) @filesize($_path);
+    $handle = @fopen($_path, 'r');
+    if ($handle === false || $size == 0) {
+      return array();
+    }
+    if ($size > self::LOG_TAIL_BYTES) {
+      fseek($handle, $size - self::LOG_TAIL_BYTES);
+      fgets($handle); // Première ligne probablement coupée
+    }
+    $errors = array();
+    while (($line = fgets($handle)) !== false) {
+      if (preg_match('/^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\]\[(?:ERROR|CRITICAL|ALERT|EMERGENCY)\]\s*:?\s*(.*)$/', $line, $match)) {
+        $time = strtotime($match[1]);
+        $message = $match[2];
+      } elseif (preg_match('/^\[\w{3} (\w{3} +\d+ \d\d:\d\d:\d\d)(?:\.\d+)? (\d{4})\] \[[^\]]*:(?:error|crit|alert|emerg)\](?: \[[^\]]*\])*\s*(.*)$/', $line, $match)) {
+        $time = strtotime($match[1] . ' ' . $match[2]);
+        $message = $match[3];
+      } else {
+        continue;
+      }
+      if ($time === false || $time < $_since) {
+        continue;
+      }
+      $message = trim(auditsanteTools::utf8($message));
+      // Les nombres variables (identifiants, durées, adresses) ne distinguent pas deux erreurs
+      $key = mb_substr(preg_replace('/\d+/', 'N', $message), 0, 200);
+      if ($key === '') {
+        continue;
+      }
+      if (!isset($errors[$key])) {
+        $errors[$key] = array('count' => 0, 'last' => 0, 'sample' => $message);
+      }
+      $errors[$key]['count']++;
+      $errors[$key]['last'] = max($errors[$key]['last'], $time);
+    }
+    fclose($handle);
+    return $errors;
+  }
+
+  private static function check_log_errors() {
+    $dir = auditsanteTools::jeedomRoot() . '/log';
+    $since = time() - 86400;
+    $keys = self::excludedKeys('log_errors');
+    $voluntary = array();
+    $groups = array();
+    $total = 0;
+    foreach (auditsanteTools::filesIn($dir) as $name => $size) {
+      // Log du plugin lui-même et fichiers non modifiés depuis 24 heures : ignorés
+      if ($name == 'auditsante' || $size == 0 || @filemtime($dir . '/' . $name) < $since) {
+        continue;
+      }
+      foreach (self::logErrors($dir . '/' . $name, $since) as $key => $error) {
+        $total += $error['count'];
+        if ($error['count'] >= self::LOG_ERRORS_MIN) {
+          $groups[] = array('log' => $name, 'key' => $key) + $error;
+        }
+      }
+    }
+    if (count($groups) == 0) {
+      return self::pass(sprintf(__('Aucune erreur répétée au moins %d fois depuis 24 heures (%d erreur(s) au total).', __FILE__), self::LOG_ERRORS_MIN, $total));
+    }
+    usort($groups, function ($_a, $_b) {
+      return $_b['count'] - $_a['count'];
+    });
+    $items = array();
+    foreach ($groups as $group) {
+      $sample = (mb_strlen($group['sample']) > 160) ? mb_substr($group['sample'], 0, 160) . '...' : $group['sample'];
+      $item = self::item(sprintf(__('Log %s', __FILE__), $group['log']) . ' : '
+        . sprintf(__('%d fois en 24 h, la dernière à %s', __FILE__), $group['count'], date('H:i', $group['last'])) . ' (' . $sample . ')',
+        'index.php?v=d&p=log&logfile=' . urlencode($group['log']));
+      if (!self::isVoluntary($item, 'log:' . $group['log'] . ':' . md5($group['key']), $keys, $voluntary)) {
+        $items[] = $item;
+      }
+    }
+    if (count($items) == 0) {
+      return self::withVoluntary(self::pass(sprintf(__('Aucune erreur répétée au moins %d fois depuis 24 heures (%d erreur(s) au total).', __FILE__), self::LOG_ERRORS_MIN, $total)), $voluntary);
+    }
+    return self::withVoluntary(self::warn(sprintf(__('%d erreur(s) répétée(s) au moins %d fois depuis 24 heures (%d erreur(s) au total).', __FILE__), count($items), self::LOG_ERRORS_MIN, $total), $items), $voluntary);
   }
 
   private static function check_messages() {

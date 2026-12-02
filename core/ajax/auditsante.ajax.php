@@ -43,6 +43,15 @@ try {
     ajax::success(auditsante::getFullReport(auditsante::rerunCheck(init('id'))));
   }
 
+  // Analyse d'impact : recherche d'un élément par son nom, puis tout ce qui l'utilise
+  if (init('action') == 'impactSearch') {
+    ajax::success(auditsante::impactSearch(init('q')));
+  }
+
+  if (init('action') == 'impact') {
+    ajax::success(auditsante::impact(init('type'), init('id')));
+  }
+
   // Recherche du nom des éléments supprimés : état, une étape (timeline puis une sauvegarde), fin
   if (init('action') == 'recoverStatus') {
     ajax::success(auditsanteRecovery::status());
@@ -74,10 +83,35 @@ try {
     ajax::success(auditsanteRecovery::readBackupDirs(init('dirs')));
   }
 
+  // Configuration : envoi d'une sauvegarde depuis le navigateur, par morceaux
+  if (init('action') == 'uploadStart') {
+    ajax::success(auditsanteUpload::start(init('name'), init('size'), init('modified')));
+  }
+
+  if (init('action') == 'uploadChunk') {
+    ajax::success(auditsanteUpload::chunk(init('id'), init('offset'), isset($_FILES['chunk']) ? $_FILES['chunk'] : null));
+  }
+
+  if (init('action') == 'uploadFinish') {
+    @set_time_limit(120);
+    ajax::success(auditsanteUpload::finish(init('id')));
+  }
+
+  if (init('action') == 'uploadCancel') {
+    ajax::success(auditsanteUpload::cancel(init('id')));
+  }
+
   // Applique la correction automatique d'un contrôle
   if (init('action') == 'applyFix') {
     @set_time_limit(300);
     $result = auditsante::applyFix(init('id'));
+    $result['report'] = auditsante::getFullReport($result['report']);
+    ajax::success($result);
+  }
+
+  // Retire une référence introuvable d'une commande ou d'un équipement (action orpheline), puis revérifie le contrôle
+  if (init('action') == 'repairRef') {
+    $result = auditsante::repairRef(init('id'), init('key'));
     $result['report'] = auditsante::getFullReport($result['report']);
     ajax::success($result);
   }
@@ -89,6 +123,11 @@ try {
   if (init('action') == 'setIgnored') {
     $comment = isset($_POST['comment']) ? init('comment') : null;
     ajax::success(auditsante::getFullReport(auditsante::setIgnored(init('id'), init('ignored') == 1, init('days', 0), $comment, $login)));
+  }
+
+  // Exclut un élément d'un contrôle (il sert, l'audit ne le voit pas) ou le réintègre, puis revérifie le contrôle
+  if (init('action') == 'setExcluded') {
+    ajax::success(auditsante::getFullReport(auditsante::setExcluded(init('id'), init('key'), init('excluded') == 1, $login)));
   }
 
   // Commentaire d'un contrôle (texte vide = suppression)
