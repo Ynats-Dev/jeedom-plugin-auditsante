@@ -88,11 +88,11 @@ class auditsanteIndex {
     });
   }
 
-  /** Commandes : id => {id, eqLogic_id, eqType, logicalId, name, type, subType, isHistorized, isVisible, value, configuration, template, generic_type} */
+  /** Commandes : id => {id, eqLogic_id, eqType, logicalId, name, type, subType, unite, isHistorized, isVisible, value, configuration, template, generic_type} */
   public static function cmds() {
     return self::memo('cmds', function () {
       $return = array();
-      foreach (self::query('SELECT id, eqLogic_id, eqType, logicalId, name, type, subType, isHistorized, isVisible, value, configuration, template, generic_type FROM cmd') as $row) {
+      foreach (self::query('SELECT id, eqLogic_id, eqType, logicalId, name, type, subType, unite, isHistorized, isVisible, value, configuration, template, generic_type FROM cmd') as $row) {
         $return[$row['id']] = $row;
       }
       return $return;

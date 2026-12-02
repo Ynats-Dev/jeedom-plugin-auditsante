@@ -204,7 +204,7 @@
   function parseItem(_item) {
     var parts = splitItem(itemText(_item))
     var isObject = (_item && typeof _item === 'object')
-    var parsed = { head: parts[0], url: (isObject && _item.url) || '', exclude: (isObject && _item.exclude) || '', repair: (isObject && _item.repair) || '', repairLabel: (isObject && _item.repairLabel) || '', tags: [], text: parts[1], note: '' }
+    var parsed = { head: parts[0], url: (isObject && _item.url) || '', exclude: (isObject && _item.exclude) || '', repair: (isObject && _item.repair) || '', repairLabel: (isObject && _item.repairLabel) || '', isNew: !!(isObject && _item.new), tags: [], text: parts[1], note: '' }
     var cut
     while ((cut = splitNote(parsed.head)).note !== '') {
       parsed.head = cut.text
@@ -231,7 +231,7 @@
       var key = parsed.head + '|' + parsed.tags.join('|') + '|' + parsed.url + '|' + parsed.exclude + '|' + parsed.repair
       var last = groups[groups.length - 1]
       if (!last || last.key !== key || parsed.text === '') {
-        last = { key: key, head: parsed.head, tags: parsed.tags, url: parsed.url, exclude: _excludeMode ? parsed.exclude : '', excludeMode: _excludeMode || '', repair: parsed.repair, repairLabel: parsed.repairLabel, lines: [] }
+        last = { key: key, head: parsed.head, tags: parsed.tags, url: parsed.url, exclude: _excludeMode ? parsed.exclude : '', excludeMode: _excludeMode || '', repair: parsed.repair, repairLabel: parsed.repairLabel, isNew: parsed.isNew, lines: [] }
         groups.push(last)
       }
       if (parsed.text !== '' || parsed.note !== '') last.lines.push(parsed)
@@ -252,6 +252,7 @@
       + (kind ? '<span class="auditsante-item-kind">' + esc(kind[1]) + '</span>' : '')
       + '<span class="auditsante-item-name">' + richText(kind ? kind[2] : _group.head) + '</span>'
     _group.tags.forEach(function (tag) { html += '<span class="auditsante-item-tag">' + esc(tag) + '</span>' })
+    if (_group.isNew) html += '<span class="auditsante-item-new" title="{{Apparu depuis l\'audit précédent}}">{{Nouveau}}</span>'
     if (inline) html += '<span class="auditsante-item-value">' + richText(lines[0].text) + '</span>'
     html += '</span>'
     if (!inline) {
@@ -485,6 +486,11 @@
     return !_check.ignored && ['fail', 'warn'].indexOf(_check.status) >= 0
   }
 
+  /** Vrai si le contrôle a du nouveau depuis l'audit précédent : éléments apparus, ou il s'est aggravé. */
+  function hasNew(_check) {
+    return isTodo(_check) && (_check.newCount > 0 || !!_check.worse)
+  }
+
   /** Vrai si le contrôle correspond au filtre, à la catégorie et à la recherche courants. */
   function matches(_check, _ignoreFilter) {
     if (state.category != '' && _check.category != state.category) return false
@@ -493,6 +499,7 @@
       if (filter == 'ignored' && !_check.ignored) return false
       if (filter != 'ignored' && filter != 'all' && _check.ignored) return false
       if (filter == 'todo' && !isTodo(_check)) return false
+      if (filter == 'new' && !hasNew(_check)) return false
       if (filter == 'pass' && _check.status != 'pass') return false
       // Le filtre Informations regroupe aussi les contrôles non vérifiables
       if (filter == 'info' && ['info', 'skip'].indexOf(_check.status) < 0) return false
@@ -548,6 +555,7 @@
     if (!report || !document.getElementById('div_saReport')) return
     if (report.running && !state.running && !jobRunning()) pollReport()
     renderHero(report)
+    renderTrend(report)
     renderJob()
     renderPriorities(report)
     renderCategories(report)
@@ -589,6 +597,10 @@
     } else if (_report.date) {
       verdict = VERDICT[_report.grade] || ''
       meta = '<i class="far fa-clock"></i> {{Dernier audit le}} ' + esc(formatDate(_report.date)) + ' · ' + esc(_report.duration) + ' s'
+      if (_report.previousDate && _report.counts.new > 0) {
+        meta += '<br><a class="auditsante-meta-new" data-filter="new"><i class="fas fa-bell"></i> ' + _report.counts.new
+          + ' {{contrôle(s) avec du nouveau depuis l\'audit du}} ' + esc(formatDay(_report.previousDate)) + '</a>'
+      }
     }
     document.getElementById('sa_verdict').textContent = verdict
     document.getElementById('sa_meta').innerHTML = meta
@@ -615,6 +627,51 @@
         + '<i class="' + stat[1] + '"></i><b>' + value + '</b><span>' + stat[2] + '</span></a>'
     })
     document.getElementById('sa_stats').innerHTML = html
+  }
+
+  /** Nombre d'audits affichés dans la courbe de la note */
+  var TREND_MAX = 30
+
+  /** Courbe de la note sur les derniers audits, avec l'écart par rapport à l'audit précédent. */
+  function renderTrend(_report) {
+    var box = document.getElementById('sa_trend')
+    if (!box) return
+    var points = (_report.history || []).filter(function (point) { return point && point.score !== null && point.score !== undefined }).slice(-TREND_MAX)
+    if (!_report.date || points.length < 2 || state.running || _report.running) {
+      box.style.display = 'none'
+      box.innerHTML = ''
+      return
+    }
+    var W = 200, H = 44, PAD = 6
+    var scores = points.map(function (point) { return Number(point.score) })
+    var min = Math.max(0, Math.min.apply(null, scores) - 5)
+    var max = Math.min(100, Math.max.apply(null, scores) + 5)
+    if (max - min < 10) {
+      var mid = (max + min) / 2
+      min = Math.max(0, mid - 5)
+      max = Math.min(100, min + 10)
+    }
+    var x = function (i) { return PAD + i * (W - 2 * PAD) / (points.length - 1) }
+    var y = function (v) { return H - PAD - (v - min) * (H - 2 * PAD) / (max - min) }
+    var line = points.map(function (point, i) { return x(i).toFixed(1) + ',' + y(Number(point.score)).toFixed(1) }).join(' ')
+    var svg = '<svg class="auditsante-trend-chart" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="{{Évolution de la note}}">'
+      + '<polyline class="auditsante-trend-line" points="' + line + '"></polyline>'
+    points.forEach(function (point, i) {
+      var last = (i == points.length - 1)
+      var label = formatDate(point.date) + ' : ' + point.score + ' %' + (point.grade ? ' (' + point.grade + ')' : '')
+        + (point.fail !== undefined ? ' · ' + point.fail + ' {{à corriger}}, ' + point.warn + ' {{à vérifier}}' : '')
+      // Zone de survol plus large que le point
+      svg += '<g class="auditsante-trend-pt' + (last ? ' is-last' : '') + '"><title>' + esc(label) + '</title>'
+        + '<circle class="auditsante-trend-hit" cx="' + x(i).toFixed(1) + '" cy="' + y(Number(point.score)).toFixed(1) + '" r="8"></circle>'
+        + '<circle class="auditsante-trend-dot" cx="' + x(i).toFixed(1) + '" cy="' + y(Number(point.score)).toFixed(1) + '" r="4"></circle></g>'
+    })
+    svg += '</svg>'
+    var delta = scores[scores.length - 1] - scores[scores.length - 2]
+    var trend = (delta > 0)
+      ? '<i class="fas fa-arrow-up auditsante-trend-up"></i> +' + delta + ' {{point(s) depuis l\'audit précédent}}'
+      : (delta < 0 ? '<i class="fas fa-arrow-down auditsante-trend-down"></i> ' + delta + ' {{point(s) depuis l\'audit précédent}}' : '<i class="fas fa-equals"></i> {{Note stable depuis l\'audit précédent}}')
+    box.style.display = ''
+    box.innerHTML = svg + '<span class="auditsante-trend-text"><b>' + trend + '</b><small>{{Évolution de la note sur les}} ' + points.length + ' {{derniers audits, depuis le}} ' + esc(formatDay(points[0].date)) + '</small></span>'
   }
 
   function renderPriorities(_report) {
@@ -666,10 +723,11 @@
   function renderChecks(_report) {
     // Compteurs des filtres (dans la catégorie et la recherche courantes)
     var scoped = _report.checks.filter(function (check) { return matches(check, true) })
-    var counts = { todo: 0, pass: 0, info: 0, ignored: 0, all: scoped.length }
+    var counts = { todo: 0, new: 0, pass: 0, info: 0, ignored: 0, all: scoped.length }
     scoped.forEach(function (check) {
       if (check.ignored) { counts.ignored++; return }
       if (isTodo(check)) counts.todo++
+      if (hasNew(check)) counts.new++
       if (check.status == 'pass') counts.pass++
       if (check.status == 'info' || check.status == 'skip') counts.info++
     })
@@ -679,6 +737,9 @@
     document.querySelectorAll('#sa_filters [data-filter]').forEach(function (button) {
       button.classList.toggle('is-active', button.getAttribute('data-filter') == state.filter)
     })
+    // Le filtre « Nouveaux » n'apparaît que s'il y a du nouveau (ou s'il est actif)
+    var newFilter = document.querySelector('#sa_filters [data-filter="new"]')
+    if (newFilter) newFilter.style.display = (counts.new > 0 || state.filter == 'new') ? '' : 'none'
 
     var chip = document.getElementById('sa_active_category')
     if (state.category != '' && _report.categories[state.category]) {
@@ -709,6 +770,8 @@
     empty.style.display = ''
     if (!_report.date) {
       empty.innerHTML = '<i class="fas fa-heartbeat"></i><b>{{Aucun audit pour le moment}}</b><span>{{Lancez un premier audit pour obtenir la note de votre installation.}}</span>'
+    } else if (state.filter == 'new' && state.search == '') {
+      empty.innerHTML = '<i class="fas fa-check"></i><b>{{Rien de nouveau depuis l\'audit précédent.}}</b>'
     } else if (state.filter == 'todo' && state.search == '') {
       empty.innerHTML = '<i class="fas fa-trophy"></i><b>{{Rien à traiter : bravo !}}</b><span>{{Tous les contrôles de cette sélection ne signalent rien.}}</span>'
     } else {
@@ -728,6 +791,10 @@
     html += '<span class="auditsante-check-title"><b>' + esc(_check.title) + '</b>'
     if (_check.detail) html += '<span>' + esc(_check.detail) + '</span>'
     html += '</span><span class="auditsante-check-tags">'
+    if (hasNew(_check)) {
+      html += '<span class="auditsante-tag-new" title="' + (_check.newCount > 0 ? '{{Éléments apparus depuis l\'audit précédent}}' : '{{Ce contrôle s\'est aggravé depuis l\'audit précédent}}') + '">'
+        + (_check.newCount > 0 ? '+' + _check.newCount + ' ' + (_check.newCount > 1 ? '{{nouveaux}}' : '{{nouveau}}') : '{{Nouveau}}') + '</span>'
+    }
     if (_check.comment) html += '<span class="auditsante-tag auditsante-tag-comment" title="' + esc(_check.comment.text) + '"><i class="far fa-comment-dots"></i></span>'
     if (_check.ignored) {
       html += '<span class="auditsante-tag"><i class="fas fa-eye-slash"></i> '
@@ -1202,6 +1269,103 @@
     }
   }
 
+  /* --------------------------- Analyse d'impact --------------------------- */
+
+  var IMPACT_ICONS = { eqLogic: 'fas fa-microchip', cmd: 'fas fa-terminal', scenario: 'fas fa-cogs' }
+
+  /** Liste des éléments qui utilisent une référence (réponse de « impact »). */
+  function impactUsers(_users) {
+    return renderItems(_users.map(function (user) {
+      return { text: (user.kind ? user.kind + ' ' : '') + user.label + (user.active ? '' : ' ({{désactivé}})') + (user.place ? ' : ' + user.place : ''), url: user.url || '' }
+    }), '')
+  }
+
+  /** Détail d'une analyse d'impact. */
+  function renderImpact(_impact) {
+    var html = '<div class="auditsante-impact-title"><i class="' + (IMPACT_ICONS[_impact.type] || 'fas fa-cube') + '"></i> '
+      + (_impact.url ? '<a href="' + esc(_impact.url) + '" target="_blank" rel="noopener">' + richText(_impact.label) + '</a>' : richText(_impact.label)) + '</div>'
+    if (_impact.total == 0) {
+      return html + '<p class="auditsante-impact-summary is-free"><i class="fas fa-check"></i> {{Rien ne l\'utilise : ni scénario, ni équipement, ni interaction, ni vue, design, résumé ou configuration. Le supprimer ne casse rien de ce que l\'audit sait voir (un bloc code qui l\'appelle par son nom ou un programme externe ne sont pas détectés).}}</p>'
+    }
+    html += '<p class="auditsante-impact-summary"><i class="fas fa-exclamation-triangle"></i> ' + _impact.total
+      + ' {{élément(s) l\'utilisent : ils cesseraient de fonctionner correctement s\'il était supprimé ou désactivé.}}</p>'
+    if (_impact.users.length > 0) {
+      html += (_impact.type == 'eqLogic' ? '<h4>{{L\'équipement lui-même}}</h4>' : '') + impactUsers(_impact.users)
+    }
+    _impact.cmds.forEach(function (cmd) {
+      html += '<h4><i class="fas fa-terminal"></i> ' + esc(cmd.label) + ' <small>(' + (cmd.type == 'info' ? '{{info}}' : '{{action}}') + ')</small></h4>' + impactUsers(cmd.users)
+    })
+    return html
+  }
+
+  /** Fenêtre d'analyse d'impact : recherche d'un équipement, d'une commande ou d'un scénario, puis tout ce qui l'utilise. */
+  function openImpactModal() {
+    var old = document.getElementById('sa_impact_modal')
+    if (old) old.remove()
+    var modal = document.createElement('div')
+    modal.id = 'sa_impact_modal'
+    modal.className = 'auditsante-modal'
+    modal.innerHTML = '<div class="auditsante-modal-box auditsante-impact" role="dialog" aria-modal="true">'
+      + '<div class="auditsante-modal-head"><b><i class="fas fa-project-diagram"></i> {{Analyse d\'impact}}</b><a class="auditsante-modal-close" title="{{Fermer}}"><i class="fas fa-times"></i></a></div>'
+      + '<p class="auditsante-modal-help">{{Avant de supprimer, désactiver ou remplacer un équipement, une commande ou un scénario : tout ce qui l\'utilise (scénarios, autres équipements, interactions, vues, designs, résumés, configuration).}}</p>'
+      + '<label class="auditsante-search auditsante-impact-search"><i class="fas fa-search"></i><input type="search" placeholder="{{Nom d\'un équipement, d\'une commande ou d\'un scénario (2 caractères minimum)}}"></label>'
+      + '<div class="auditsante-impact-body"><ul class="auditsante-impact-results"></ul><div class="auditsante-impact-detail"></div></div>'
+      + '</div>'
+    document.body.appendChild(modal)
+    var input = modal.querySelector('input')
+    var results = modal.querySelector('.auditsante-impact-results')
+    var detail = modal.querySelector('.auditsante-impact-detail')
+    var timer = null
+    var seq = 0
+    function close() {
+      modal.remove()
+      document.removeEventListener('keydown', onKey)
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') close()
+    }
+    document.addEventListener('keydown', onKey)
+    input.addEventListener('input', function () {
+      clearTimeout(timer)
+      var query = input.value.trim()
+      if (query.length < 2) {
+        results.innerHTML = ''
+        return
+      }
+      timer = setTimeout(function () {
+        var current = ++seq
+        results.innerHTML = '<li class="auditsante-impact-wait"><i class="fas fa-circle-notch fa-spin"></i></li>'
+        request('impactSearch', { q: query }, function (list) {
+          if (current != seq) return // Réponse d'une frappe précédente
+          if (list.length == 0) {
+            results.innerHTML = '<li class="auditsante-impact-wait">{{Aucun élément trouvé.}}</li>'
+            return
+          }
+          results.innerHTML = list.map(function (found) {
+            return '<li><a class="auditsante-impact-result" data-type="' + esc(found.type) + '" data-id="' + esc(found.id) + '">'
+              + '<i class="' + (IMPACT_ICONS[found.type] || 'fas fa-cube') + '"></i><span>' + richText(found.label) + '<small>' + esc(found.sub) + '</small></span></a></li>'
+          }).join('')
+        })
+      }, 300)
+    })
+    modal.addEventListener('click', function (event) {
+      // Le clic ne doit pas remonter jusqu'aux gestionnaires de la page Jeedom
+      event.stopPropagation()
+      if (event.target === modal || event.target.closest('.auditsante-modal-close')) {
+        close()
+        return
+      }
+      var result = event.target.closest('.auditsante-impact-result')
+      if (!result) return
+      modal.querySelectorAll('.auditsante-impact-result').forEach(function (el) { el.classList.toggle('is-active', el === result) })
+      detail.innerHTML = '<p class="auditsante-impact-wait"><i class="fas fa-circle-notch fa-spin"></i> {{Analyse en cours...}}</p>'
+      request('impact', { type: result.getAttribute('data-type'), id: result.getAttribute('data-id') }, function (impact) {
+        detail.innerHTML = renderImpact(impact)
+      })
+    })
+    input.focus()
+  }
+
   /** Affiche le log du plugin dans la fenêtre standard de Jeedom. */
   function showLogs() {
     if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.dialog === 'function') {
@@ -1215,6 +1379,15 @@
     document.getElementById('bt_saRunAudit').addEventListener('click', runAudit)
     document.getElementById('bt_saEquipment').addEventListener('click', openEquipment)
     document.getElementById('bt_saDiagnostic').addEventListener('click', downloadDiagnostic)
+    document.getElementById('bt_saImpact').addEventListener('click', openImpactModal)
+    document.getElementById('sa_meta').addEventListener('click', function (event) {
+      var link = event.target.closest('[data-filter]')
+      if (!link) return
+      state.category = ''
+      state.filter = link.getAttribute('data-filter')
+      render()
+      document.getElementById('sa_filters').scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
     if (document.getElementById('bt_saLogs')) {
       document.getElementById('bt_saLogs').addEventListener('click', showLogs)
     }

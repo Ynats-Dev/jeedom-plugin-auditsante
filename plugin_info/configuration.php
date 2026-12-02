@@ -68,6 +68,17 @@ if (!isConnect('admin')) {
       </div>
     </div>
     <div class="form-group">
+      <label class="col-md-4 control-label">{{Capteur figé après}}
+        <sup><i class="fas fa-question-circle tooltips" title="{{Une mesure (température, humidité, pression...) toujours reçue mais dont la valeur n'a pas changé depuis ce nombre de jours est signalée.}}"></i></sup>
+      </label>
+      <div class="col-md-2">
+        <div class="input-group">
+          <input type="number" min="1" class="configKey form-control" data-l1key="frozenDays" placeholder="7">
+          <span class="input-group-addon">{{jours}}</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
       <label class="col-md-4 control-label">{{Fichier de log volumineux au-delà de}}</label>
       <div class="col-md-2">
         <div class="input-group">

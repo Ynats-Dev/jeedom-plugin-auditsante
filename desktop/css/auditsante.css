@@ -1432,3 +1432,166 @@ a.auditsante-item:hover .auditsante-item-open {
   background: #7cc4f4;
   color: #0d3c78;
 }
+
+/* ------------------------- Nouveautés depuis l'audit précédent ------------------------- */
+.auditsante-item-new,
+.auditsante-tag-new {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--auditsante-accent);
+  background: color-mix(in srgb, var(--auditsante-accent) 14%, transparent);
+}
+.auditsante-meta-new {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--auditsante-accent) !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ------------------------------ Évolution de la note ------------------------------ */
+.auditsante-trend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.auditsante-trend-chart {
+  flex: none;
+  overflow: visible;
+}
+.auditsante-trend-line {
+  fill: none;
+  stroke: var(--auditsante-grade-color, var(--auditsante-accent));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.auditsante-trend-hit {
+  fill: transparent;
+  cursor: default;
+}
+.auditsante-trend-dot {
+  fill: var(--auditsante-grade-color, var(--auditsante-accent));
+  stroke: var(--bg-color, #fff);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.auditsante-trend-pt:hover .auditsante-trend-dot,
+.auditsante-trend-pt.is-last .auditsante-trend-dot {
+  opacity: 1;
+}
+.auditsante-trend-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+}
+.auditsante-trend-text b {
+  font-weight: 600;
+}
+.auditsante-trend-text small {
+  color: var(--auditsante-muted);
+}
+.auditsante-trend-up {
+  color: var(--auditsante-pass);
+}
+.auditsante-trend-down {
+  color: var(--auditsante-fail);
+}
+
+/* -------------------------------- Analyse d'impact -------------------------------- */
+.auditsante-impact {
+  height: min(720px, 90vh);
+}
+.auditsante-impact-search {
+  width: 100%;
+}
+.auditsante-impact-search input {
+  width: 100%;
+}
+.auditsante-impact-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.auditsante-impact-results,
+.auditsante-impact-detail {
+  overflow-y: auto;
+  min-height: 0;
+}
+.auditsante-impact-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-right: 1px solid var(--auditsante-border);
+}
+.auditsante-impact-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--auditsante-radius-sm);
+  color: inherit !important;
+  cursor: pointer;
+}
+.auditsante-impact-result:hover,
+.auditsante-impact-result.is-active {
+  background: var(--auditsante-surface-strong);
+}
+.auditsante-impact-result i {
+  margin-top: 3px;
+  color: var(--auditsante-muted);
+}
+.auditsante-impact-result small {
+  display: block;
+  color: var(--auditsante-muted);
+}
+.auditsante-impact-wait {
+  padding: 8px;
+  color: var(--auditsante-muted);
+  list-style: none;
+}
+.auditsante-impact-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.auditsante-impact-title i {
+  margin-right: 6px;
+  color: var(--auditsante-accent);
+}
+.auditsante-impact-summary {
+  margin: 8px 0;
+}
+.auditsante-impact-summary i {
+  margin-right: 4px;
+  color: var(--auditsante-warn);
+}
+.auditsante-impact-summary.is-free i {
+  color: var(--auditsante-pass);
+}
+.auditsante-impact-detail h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.auditsante-impact-detail h4 small {
+  color: var(--auditsante-muted);
+}
+@media (max-width: 767px) {
+  .auditsante-impact-body {
+    grid-template-columns: 1fr;
+  }
+  .auditsante-impact-results {
+    border-right: 0;
+    max-height: 30vh;
+  }
+}

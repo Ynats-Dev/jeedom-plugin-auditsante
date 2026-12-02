@@ -40,6 +40,15 @@ The report shows:
 
 ![Audit report](images/report.png)
 
+### Following changes
+
+- **What's new**: each audit is compared with the previous one. An item that appeared since then is tagged **New**, and the check shows how many it gained (“+2 new”). A check that reported nothing, or that goes from “To check” to “To fix”, is also marked. The report header shows their number; a click displays the **New** filter. Values that change from one audit to the next (date, battery level, size) do not count as new. The message sent to the message center (“Warn about new issues” option) also lists the checks that gained items.
+- **Score trend**: the chart in the header shows the score of the last 30 audits, with the difference from the previous audit. Hover a point to see its date and the number of problems. On first use, the chart takes over the history of the device's “Score” command.
+
+### Impact analysis
+
+Before deleting, disabling or replacing a device, command or scenario, the **Impact analysis** button (top of the page) lists everything that uses it: scenarios (with the location: trigger, IF block, action...), other devices and commands, interactions, views, designs, object summaries, configuration and users. For a device, each of its commands is detailed. Type at least two characters of the name, then choose the item. As for the rest of the audit, a command called by name in a code block or by an external program is not detected.
+
 ## What the plugin checks
 
 The plugin reads the whole installation once (objects, devices, commands, scenarios and all their blocks, interactions, views, designs, 3D designs, summaries, configuration, users) and builds the « who uses what » index. It recognizes the references `#1234#` (command), `#eqLogic12#` (device), `#scenario5#` and `scenario_id` (scenario), as well as the items placed in views and designs. A number greater than the last identifier assigned by Jeedom is not reported as missing: it never designated an item (Telegram chat ID, phone number written between hashes...).
@@ -62,9 +71,13 @@ The plugin reads the whole installation once (objects, devices, commands, scenar
 | Scenarios triggered by a disabled device | High | A disabled device no longer reports any value: the scenarios it triggers no longer run. Jeedom does not report it anywhere. |  |
 | Active scenarios that can never run | Medium | These scenarios are active but have neither trigger nor schedule, are not called by any other scenario, device, interaction, view or design, and are not shown on the dashboard. So they never run, except manually or through the API. |  |
 | Scenarios using disabled items | Medium | These active scenarios read or control a command of a disabled device, or run a disabled scenario: these actions have no effect and the conditions read a frozen value. |  |
+| Scenarios that can restart each other in a loop | Medium | A scenario starts another one, writes a variable or updates a command that triggers another scenario, which ends up restarting the first one. Without a condition that stops the chain, they run endlessly and overload the box. A variable restarts the scenarios it triggers on every write, even if its value does not change. |  |
+| Schedules that never fire | Medium | Invalid or impossible schedule (February 30, April 31...) or one dated in a past year: Jeedom accepts it without warning, but the scenario never starts from it. |  |
+| Scenarios triggered by an action command | Medium | Jeedom only starts a scenario on a value change of an info command. A trigger on an action command (On, Open...) never happens. |  |
 | Scenarios that no longer run | Low | These active scenarios have a trigger or a schedule, but have not run for a long time (or ever). The trigger condition may no longer happen: sensor replaced, mode deleted... |  |
 | Forgotten disabled scenarios | Low | Disabled scenarios that no other item enables or runs. They clutter the list and may be re-enabled by mistake. |  |
 | Empty scenarios | Low | Scenarios without any block: they run for nothing or were created then forgotten. |  |
+| Long-running scenarios | Low | These scenarios have been running for more than an hour: a very long wait (sleep, wait) or an endless loop. While a scenario is running, Jeedom ignores its new triggers, unless it allows several simultaneous runs. |  |
 | Scenario logs | Low | A scenario with real-time logging or very verbose can produce a file of several tens of MB. Logs of deleted scenarios also remain on the disk. | Yes |
 | Scenarios scheduled every minute | Info | A scenario scheduled every minute runs 1,440 times a day. Often, a trigger on the monitored command does the same without loading the box. |  |
 
@@ -80,6 +93,8 @@ The plugin reads the whole installation once (objects, devices, commands, scenar
 | Disabled devices | Low | A disabled device no longer reports anything but keeps its commands, history and links. Often, it matches an appliance that no longer exists. |  |
 | Visible devices without a parent object | Low | A device without a parent object does not appear on any dashboard, even if « Visible » is checked. |  |
 | Devices without commands | Low | Devices that have no command: unfinished creation, failed inclusion or leftover of an old appliance. |  |
+| Duplicate devices | Low | Several devices of the same plugin have the same device identifier (module address): inclusion done twice, old device kept after a re-inclusion... Scenarios may be using the copy that no longer receives anything. |  |
+| Batteries soon empty | Info | Based on the history of their battery level, these devices will reach the critical threshold within three months. Only historized battery commands (generic type Battery) are analysed; a battery replacement resets the calculation. |  |
 
 ### Commands and history
 
@@ -87,6 +102,8 @@ The plugin reads the whole installation once (objects, devices, commands, scenar
 |---|---|---|---|
 | Commands without a device | Medium | Commands whose device no longer exists. Invisible in the interface, they remain in the database with their history. | Yes |
 | History of deleted commands | Medium | Historized values of commands that no longer exist. They take up space in the database and slow down backups, without being viewable. | Yes |
+| Frozen sensors | Medium | These measurements (temperature, humidity, pressure, brightness, CO2...) are still received, but their value has not changed for a long time: a disconnected or faulty probe whose module keeps sending the last value. Scenarios and heating rely on a wrong value. |  |
+| Abnormal values | Low | The current value of these commands is outside the minimum and maximum bounds of their configuration, or equals -127 or 85 °C, values returned by a faulty DS18B20 temperature probe. Either the sensor is failing, or the bounds are wrong (misleading gauges and charts). |  |
 | History volume | Info | Historized commands without purge, or that record a value every second, make the database grow, lengthen backups and slow down charts. |  |
 | Unused commands | Info | Hidden commands, not historized and used nowhere (scenario, device, interaction, view, design, summary). They do no harm, but often point to devices that need cleaning up. |  |
 | Commands without a generic type | Info | The generic type tells the mobile app, voice assistants and some plugins what a command does (light, plug, temperature...). Without it, the command does not appear there, or appears badly. |  |
@@ -119,6 +136,7 @@ The plugin reads the whole installation once (objects, devices, commands, scenar
 | Orphan scenario blocks | Low | Scenario blocks, sub-blocks and expressions that are no longer attached to any scenario (leftovers of interrupted deletions or copies). They take up database space for nothing. |  |
 | Database size | Info | The largest tables of the Jeedom database. History almost always accounts for most of it. |  |
 | Large log files | Low | A large log often points to a plugin left in Debug or a recurring error. It wears out the SD card and fills the disk. |  |
+| Repeated errors in the logs | Low | Errors written several times in the logs over the last 24 hours, grouped by message (variable numbers, such as identifiers and durations, are merged). A repeated error points to a misconfigured plugin, a task that fails on every run or an unreachable device, and drowns out one-off errors. |  |
 | Message center | Low | Dozens of unprocessed messages drown out important alerts: nobody reads them anymore. |  |
 
 ## How the score is calculated
@@ -152,7 +170,7 @@ Depending on the check, the detail offers:
 - **Check again**, to rerun only this check after a manual fix;
 - **Ignore**, if the situation is intended (a backup device kept disabled, a scenario run by the API...). The check leaves the score and stays visible in the **Ignored** filter. Choose a duration (7 days, 30 days, 3 months, 1 year or no limit): when it ends, the check counts again and a Jeedom message warns you. You can note the reason;
 - **Exclude an item** (**Exclude** button to the right of its name, for unused variables), when you know it is used although the audit does not see it (variable read by an external program, name built in a way the audit does not recognize). The check is run again right away: the item leaves the list and the count, and moves to the **Excluded from the audit** list, where one click brings it back. Unlike **Ignore**, the rest of the check still counts in the score;
-- **Exclude a scenario or device** (button to the right of the item, for scenarios that can never run, that no longer run, that use disabled items or that are triggered by a disabled device, forgotten disabled scenarios, disabled, silent, orphan or timed-out devices, disabled plugins, empty objects and empty views and designs): the situation is deliberate (scenario run by a URL or the API, intrusion alarm that only triggers in case of burglary, device disabled and re-enabled by certain events...). The item stays listed under **Excluded from the audit**, but no longer counts in the score; if all the items of the check are intended, it turns green. The **Restore** button undoes this choice;
+- **Exclude a scenario or device** (button to the right of the item, for scenarios that can never run, that no longer run, that use disabled items or that are triggered by a disabled device, forgotten disabled scenarios, disabled, silent, orphan or timed-out devices, disabled plugins, empty objects, empty views and designs, unused custom widgets, empty scenarios or scenarios scheduled every minute, devices without commands or visible without a parent object, active plugins without devices, loops between scenarios, schedules that never fire, long-running scenarios, duplicate devices, frozen sensors, abnormal values and repeated errors in the logs): the situation is deliberate (scenario run by a URL or the API, intrusion alarm that only triggers in case of burglary, device disabled and re-enabled by certain events...). The item stays listed under **Excluded from the audit**, but no longer counts in the score; if all the items of the check are intended, it turns green. The **Restore** button undoes this choice;
 - **Remove a missing reference** (red **Delete the orphan info value** or **Delete the orphan reference** button, to the right of a command or device linked to a deleted item): the action that uses the deleted item (action before or after execution, action on value...) is removed, or the setting that contains only it is cleared, then the item is saved by Jeedom. The previous configuration is written to the plugin log. A reference inside a formula is left untouched: clicking the command opens its advanced configuration, and the indicated location tells you where to fix it;
 - **Comment**, to keep a note on the check.
 
@@ -200,6 +218,7 @@ All the plugin data are JSON files in `plugins/auditsante/data/`, independent of
 | `report.json` | last audit report |
 | `ignored.json`, `comments.json` | ignored checks and comments |
 | `excluded.json` | items excluded from a check (variables) |
+| `history.json` | score history (one point per full audit: score, grade, number of checks to fix and to check) |
 | `names.json` | name archive (one entry per item: name, presence and deletion dates) |
 | `archive-state.json` | backups already read, snapshot dates, progress of the current reading |
 | `tmp/` | backups uploaded from the computer, until they are read (excluded from Jeedom backups) |
@@ -231,7 +250,7 @@ Example: a weekly scenario that sends you the summary, or warns you when **Serio
 
 - **Automatic audit**: every day, every week (on Monday, by default) or never.
 - **Warn about new issues**: adds a message to the message center when a check that reported nothing reports an issue.
-- **Thresholds**: delay after which a scenario that no longer runs is reported (180 days), delay after which a silent device is reported (30 days), size of a large log (20 MB), number of messages above which the message center is cluttered (50).
+- **Thresholds**: delay after which a scenario that no longer runs is reported (180 days), delay after which a silent device is reported (30 days), delay after which a measurement that no longer changes is reported (7 days), size of a large log (20 MB), number of messages above which the message center is cluttered (50).
 - **Additional backup folders**: see « Going further back in time ».
 - **Upload a backup**: see « Uploading a backup from your computer ».
 

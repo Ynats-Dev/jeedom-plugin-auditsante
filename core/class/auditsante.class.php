@@ -110,16 +110,24 @@ class auditsante extends eqLogic {
         log::add(__CLASS__, 'debug', 'Environnement : ' . self::environmentSummary());
       }
       @set_time_limit(600);
+      $previousRaw = self::getRawReport();
       foreach (array_keys(auditsanteChecks::definitions()) as $id) {
-        $results[$id] = self::runCheck($id);
+        $old = ($previousRaw !== null && isset($previousRaw['results'][$id])) ? $previousRaw['results'][$id] : null;
+        $results[$id] = self::markNew($old, self::runCheck($id), $previousRaw !== null, false);
       }
       $raw = array(
         'date' => date('Y-m-d H:i:s'),
         'duration' => round(microtime(true) - $start, 1),
+        'previousDate' => ($previousRaw !== null) ? $previousRaw['date'] : null,
         'results' => $results,
       );
       auditsanteStore::write('report', $raw);
       $report = self::getReport();
+      try {
+        self::recordHistory($report);
+      } catch (Throwable $e) {
+        log::add(__CLASS__, 'error', 'Historique des notes non enregistré : ' . $e->getMessage());
+      }
       // Le verrou n'est levé que dans le finally : le rapport renvoyé ne doit pas se dire « en cours »
       $report['running'] = false;
       log::add(__CLASS__, 'info', 'Audit terminé en ' . $raw['duration'] . ' s : ' . $report['score'] . ' % (' . $report['grade'] . ')');
@@ -194,7 +202,7 @@ class auditsante extends eqLogic {
     $lines[] = 'Environnement : ' . self::environmentSummary();
     $lines[] = 'Options : audit automatique ' . config::byKey('autoAudit', __CLASS__, 'weekly')
       . ', notifications ' . config::byKey('notifyNew', __CLASS__, 1)
-      . ', seuils scénarios ' . config::byKey('staleDays', __CLASS__, 180) . ' j, équipements ' . config::byKey('silentDays', __CLASS__, 30) . ' j'
+      . ', seuils scénarios ' . config::byKey('staleDays', __CLASS__, 180) . ' j, équipements ' . config::byKey('silentDays', __CLASS__, 30) . ' j, capteurs figés ' . config::byKey('frozenDays', __CLASS__, 7) . ' j'
       . ', logs ' . config::byKey('logMaxMb', __CLASS__, 20) . ' Mo, messages ' . config::byKey('messageMax', __CLASS__, 50)
       . ', debug ' . (self::isDebug() ? 'oui' : 'non');
     $dataDir = auditsanteStore::dir();
@@ -307,10 +315,221 @@ class auditsante extends eqLogic {
         return null;
       }
       foreach ($_results as $id => $result) {
-        $_raw['results'][$id] = $result;
+        $old = isset($_raw['results'][$id]) ? $_raw['results'][$id] : null;
+        // Les éléments déjà signalés comme nouveaux le restent jusqu'au prochain audit complet
+        $_raw['results'][$id] = self::markNew($old, $result, !empty($_raw['previousDate']), true);
       }
       return $_raw;
     });
+  }
+
+  /* ************************************************************************************ */
+  /*                          Nouveautés depuis le dernier audit                          */
+  /* ************************************************************************************ */
+
+  /**
+   * Clé stable d'un élément de contrôle, pour le retrouver d'un audit à l'autre : sa clé d'exclusion s'il en a une,
+   * sinon son lien, son nom (texte avant « : ») et les références qu'il cite (#123#, #eqLogic12#...). Les valeurs
+   * qui changent d'un audit à l'autre (dates, niveaux, tailles) n'en font pas partie.
+   */
+  public static function itemKey($_item) {
+    if (is_array($_item) && !empty($_item['exclude'])) {
+      return 'key:' . $_item['exclude'];
+    }
+    $text = auditsanteTools::itemText($_item);
+    $pos = strpos($text, ' : ');
+    $head = ($pos === false) ? $text : substr($text, 0, $pos);
+    preg_match_all('/#[A-Za-z]*\d+#/', $text, $refs);
+    $url = (is_array($_item) && isset($_item['url'])) ? $_item['url'] : '';
+    return $url . '|' . $head . '|' . implode(',', $refs[0]);
+  }
+
+  /**
+   * Marque les éléments apparus depuis le résultat précédent du même contrôle (item.new, newCount), et le contrôle
+   * qui s'est aggravé (worse : il ne signalait rien, ou passe de « à vérifier » à « à corriger »).
+   * $_compare : faux au premier audit (rien n'est nouveau). $_keep : garde les nouveautés déjà signalées
+   * (revérification d'un seul contrôle, entre deux audits complets).
+   */
+  private static function markNew($_old, $_new, $_compare, $_keep) {
+    unset($_new['newCount'], $_new['worse']);
+    if (!$_compare || !in_array($_new['status'], array('fail', 'warn')) || ($_old !== null && $_old['status'] == 'skip')) {
+      return $_new;
+    }
+    $oldStatus = ($_old === null) ? 'pass' : $_old['status'];
+    if (in_array($oldStatus, array('pass', 'info', 'pending')) || ($oldStatus == 'warn' && $_new['status'] == 'fail') || ($_keep && !empty($_old['worse']))) {
+      $_new['worse'] = true;
+    }
+    $known = array();
+    $wasNew = array();
+    $oldItems = ($_old === null) ? array() : array_merge(isset($_old['items']) ? $_old['items'] : array(), isset($_old['excluded']) ? $_old['excluded'] : array());
+    foreach ($oldItems as $item) {
+      if (!is_array($item) && !is_string($item)) {
+        continue;
+      }
+      $key = self::itemKey($item);
+      $known[$key] = true;
+      if ($_keep && is_array($item) && !empty($item['new'])) {
+        $wasNew[$key] = true;
+      }
+    }
+    $count = 0;
+    foreach ($_new['items'] as &$item) {
+      if (!is_array($item) || strpos($item['text'], '... ') === 0) {
+        continue;
+      }
+      $key = self::itemKey($item);
+      if (!isset($known[$key]) || isset($wasNew[$key])) {
+        $item['new'] = true;
+        $count++;
+      }
+    }
+    unset($item);
+    if ($count > 0) {
+      $_new['newCount'] = $count;
+    }
+    return $_new;
+  }
+
+  /* ************************************************************************************ */
+  /*                                Historique des notes                                  */
+  /* ************************************************************************************ */
+
+  /** Nombre maximal d'audits gardés dans l'historique des notes */
+  const HISTORY_MAX = 365;
+
+  /** Ajoute le résultat d'un audit complet à l'historique des notes (data/history.json). */
+  private static function recordHistory($_report) {
+    auditsanteStore::update('history', function ($_list) use ($_report) {
+      // Premier enregistrement : on reprend l'historique de la commande « Note » de l'équipement
+      if (count($_list) == 0) {
+        $_list = self::scoreHistoryFromCmd();
+      }
+      $_list[] = array(
+        'date' => $_report['date'],
+        'score' => $_report['score'],
+        'grade' => $_report['grade'],
+        'fail' => $_report['counts']['fail'],
+        'warn' => $_report['counts']['warn'],
+      );
+      return array_slice($_list, -self::HISTORY_MAX);
+    });
+  }
+
+  /** Notes historisées par la commande « Note » de l'équipement (installations antérieures à l'historique du plugin). */
+  private static function scoreHistoryFromCmd() {
+    $eqLogic = self::byLogicalId(self::LOGICAL_ID, __CLASS__);
+    $cmd = is_object($eqLogic) ? $eqLogic->getCmd('info', 'score') : null;
+    if (!is_object($cmd)) {
+      return array();
+    }
+    $rows = DB::Prepare('SELECT datetime, value FROM history WHERE cmd_id = :id1 UNION ALL SELECT datetime, value FROM historyArch WHERE cmd_id = :id2 ORDER BY datetime',
+      array('id1' => $cmd->getId(), 'id2' => $cmd->getId()), DB::FETCH_TYPE_ALL);
+    $list = array();
+    foreach (is_array($rows) ? $rows : array() as $row) {
+      if (is_numeric($row['value'])) {
+        $score = (int) round($row['value']);
+        $list[] = array('date' => $row['datetime'], 'score' => $score, 'grade' => self::gradeFor($score));
+      }
+    }
+    return array_slice($list, -self::HISTORY_MAX);
+  }
+
+  /** Historique des notes pour la page : [{date, score, grade, fail, warn}], du plus ancien au plus récent. */
+  public static function scoreHistory() {
+    $list = auditsanteStore::read('history');
+    return (count($list) > 0) ? $list : self::scoreHistoryFromCmd();
+  }
+
+  /* ************************************************************************************ */
+  /*                                  Analyse d'impact                                    */
+  /* ************************************************************************************ */
+
+  /** Nombre maximal de résultats d'une recherche */
+  const IMPACT_SEARCH_MAX = 40;
+
+  /** Recherche d'un équipement, d'une commande ou d'un scénario par son nom : [{type, id, label, sub}]. */
+  public static function impactSearch($_query) {
+    $query = mb_strtolower(trim((string) $_query));
+    if (mb_strlen($query) < 2) {
+      return array();
+    }
+    $found = array();
+    $add = function ($_type, $_id, $_label, $_sub) use (&$found, $query) {
+      if (count($found) < self::IMPACT_SEARCH_MAX && mb_strpos(mb_strtolower($_label), $query) !== false) {
+        $found[] = array('type' => $_type, 'id' => (int) $_id, 'label' => $_label, 'sub' => $_sub);
+      }
+    };
+    foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
+      $add('eqLogic', $id, auditsanteIndex::eqLogicName($id), __('Équipement', __FILE__) . ' ' . $eqLogic['eqType_name'] . ($eqLogic['isEnable'] == 1 ? '' : ', ' . __('désactivé', __FILE__)));
+    }
+    foreach (auditsanteIndex::scenarios() as $id => $scenario) {
+      $add('scenario', $id, auditsanteIndex::scenarioName($id), __('Scénario', __FILE__) . ($scenario->getIsActive() == 1 ? '' : ', ' . __('désactivé', __FILE__)));
+    }
+    foreach (auditsanteIndex::cmds() as $id => $cmd) {
+      $add('cmd', $id, auditsanteIndex::cmdName($id), ($cmd['type'] == 'info') ? __('Commande info', __FILE__) : __('Commande action', __FILE__));
+    }
+    return $found;
+  }
+
+  /** Éléments qui utilisent une référence : [{kind, label, url, active, place}]. $_skipEqLogic : sauf ceux de cet équipement. */
+  private static function impactUsers($_type, $_id, $_skipEqLogic = null) {
+    $users = array();
+    foreach (auditsanteIndex::usersOf($_type, $_id) as $consumer) {
+      if ($_skipEqLogic !== null && $consumer['eqLogic_id'] !== null && $consumer['eqLogic_id'] == $_skipEqLogic) {
+        continue;
+      }
+      $place = '';
+      if ($consumer['kind'] == 'scenario') {
+        $place = auditsanteIndex::scenarioRefPlace($consumer['id'], $_type, $_id);
+      } elseif (in_array($consumer['kind'], array('cmd', 'eqLogic'))) {
+        $place = auditsanteIndex::configRefPlace($consumer['kind'], $consumer['id'], $_type, $_id);
+      }
+      $users[] = array(
+        // La configuration porte déjà son type dans son nom (« Configuration du plugin x »)
+        'kind' => ($consumer['kind'] == 'config') ? '' : auditsanteIndex::kindName($consumer['kind']),
+        'label' => $consumer['label'],
+        'url' => $consumer['url'],
+        'active' => $consumer['active'],
+        'place' => $place,
+      );
+    }
+    return $users;
+  }
+
+  /**
+   * Analyse d'impact : tout ce qui utilise un équipement (lui-même et chacune de ses commandes), une commande ou un
+   * scénario, donc tout ce qui cesserait de fonctionner s'il était supprimé ou désactivé.
+   * Retourne {type, id, label, url, users: [...], cmds: [{id, label, type, users}], total}.
+   */
+  public static function impact($_type, $_id) {
+    if (!in_array($_type, array('eqLogic', 'cmd', 'scenario')) || !auditsanteIndex::exists($_type, (int) $_id)) {
+      throw new Exception(__('Élément introuvable', __FILE__));
+    }
+    $id = (int) $_id;
+    $result = array('type' => $_type, 'id' => $id, 'label' => auditsanteIndex::refName($_type, $id), 'cmds' => array());
+    if ($_type == 'eqLogic') {
+      $result['url'] = auditsanteIndex::eqLogicUrl($id);
+      $result['users'] = self::impactUsers('eqLogic', $id, $id);
+      $cmds = auditsanteIndex::cmds();
+      $byEq = auditsanteIndex::cmdsByEqLogic();
+      foreach (isset($byEq[$id]) ? $byEq[$id] : array() as $cmdId) {
+        $users = self::impactUsers('cmd', $cmdId, $id);
+        if (count($users) > 0) {
+          $result['cmds'][] = array('id' => $cmdId, 'label' => $cmds[$cmdId]['name'], 'type' => $cmds[$cmdId]['type'], 'users' => $users);
+        }
+      }
+    } else {
+      $result['url'] = ($_type == 'cmd') ? auditsanteIndex::cmdUrl($id) : auditsanteIndex::scenarioUrl($id);
+      $result['users'] = self::impactUsers($_type, $id);
+    }
+    $distinct = array();
+    foreach (array_merge(array($result['users']), array_column($result['cmds'], 'users')) as $list) {
+      foreach ($list as $user) {
+        $distinct[$user['kind'] . $user['label']] = true;
+      }
+    }
+    $result['total'] = count($distinct);
+    return $result;
   }
 
   /** Tâche de fond de la lecture des sauvegardes (lancée par auditsanteRecovery::startJob()). */
@@ -534,6 +753,7 @@ class auditsante extends eqLogic {
     $report = ($_report === null) ? self::getReport() : $_report;
     $report['recoverJob'] = auditsanteRecovery::job();
     $report['namesArchive'] = auditsanteRecovery::archiveInfo();
+    $report['history'] = self::scoreHistory();
     return $report;
   }
 
@@ -547,7 +767,7 @@ class auditsante extends eqLogic {
     $comments = self::configArray('comments');
     $categories = auditsanteChecks::categories();
     $checks = array();
-    $counts = array('pass' => 0, 'warn' => 0, 'fail' => 0, 'info' => 0, 'skip' => 0, 'ignored' => 0);
+    $counts = array('pass' => 0, 'warn' => 0, 'fail' => 0, 'info' => 0, 'skip' => 0, 'ignored' => 0, 'new' => 0);
     $earned = 0;
     $possible = 0;
     $serious = 0;
@@ -581,6 +801,9 @@ class auditsante extends eqLogic {
         // « voluntary » : éléments marqués comme voulus (scénarios, équipements) ; « unused » : variables utilisées sans que l'audit le voie
         'excludeMode' => empty($def['exclude']) ? '' : (($def['exclude'] === 'voluntary') ? 'voluntary' : 'unused'),
         'excluded' => ($result !== null && isset($result['excluded'])) ? $result['excluded'] : array(),
+        // Nouveautés depuis l'audit précédent : éléments apparus, contrôle aggravé
+        'newCount' => ($result !== null && isset($result['newCount'])) ? (int) $result['newCount'] : 0,
+        'worse' => ($result !== null && !empty($result['worse'])),
         'ignored' => $isIgnored,
         'ignoredSince' => $isIgnored ? $ignored[$id]['since'] : null,
         'ignoredUntil' => $isIgnored ? $ignored[$id]['until'] : null,
@@ -594,6 +817,9 @@ class auditsante extends eqLogic {
         continue;
       }
       $counts[$status]++;
+      if (!empty($result['newCount']) || !empty($result['worse'])) {
+        $counts['new']++;
+      }
       $weight = self::WEIGHTS[$def['severity']];
       if ($weight == 0 || !in_array($status, array('pass', 'warn', 'fail'))) {
         continue;
@@ -628,6 +854,7 @@ class auditsante extends eqLogic {
     return array(
       'date' => ($raw === null) ? null : $raw['date'],
       'duration' => ($raw === null) ? null : $raw['duration'],
+      'previousDate' => ($raw === null || empty($raw['previousDate'])) ? null : $raw['previousDate'],
       'score' => ($raw === null) ? null : $score,
       'grade' => ($raw === null) ? null : $grade,
       'criticalCap' => $criticalFail,
@@ -696,6 +923,8 @@ class auditsante extends eqLogic {
       $old = isset($before[$check['id']]) ? $before[$check['id']] : 'pending';
       if ($old == 'pass' || ($old == 'warn' && $check['status'] == 'fail')) {
         $new[] = $check['title'];
+      } elseif ($check['newCount'] > 0) {
+        $new[] = $check['title'] . ' (+' . $check['newCount'] . ')';
       }
     }
     if (count($new) > 0) {

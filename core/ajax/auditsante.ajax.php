@@ -43,6 +43,15 @@ try {
     ajax::success(auditsante::getFullReport(auditsante::rerunCheck(init('id'))));
   }
 
+  // Analyse d'impact : recherche d'un élément par son nom, puis tout ce qui l'utilise
+  if (init('action') == 'impactSearch') {
+    ajax::success(auditsante::impactSearch(init('q')));
+  }
+
+  if (init('action') == 'impact') {
+    ajax::success(auditsante::impact(init('type'), init('id')));
+  }
+
   // Recherche du nom des éléments supprimés : état, une étape (timeline puis une sauvegarde), fin
   if (init('action') == 'recoverStatus') {
     ajax::success(auditsanteRecovery::status());

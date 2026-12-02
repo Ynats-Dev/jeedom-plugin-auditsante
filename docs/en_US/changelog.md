@@ -7,6 +7,9 @@ lang: en_US
 
 # 26/11/2026 - 0.1.1
 
+- Tracking over time: “New” tag on items that appeared since the previous audit, “New” filter and reminder in the header; score trend over the last 30 audits; “Impact analysis” button listing everything that uses a device, command or scenario before deleting it. New check “Repeated errors in the logs” (errors grouped by message over the last 24 hours).
+- Eight new checks. Scenarios: possible loops between scenarios (start, variable or command that triggers another one), schedules that never fire (invalid, impossible or dated in a past year), triggers on an action command, scenarios running for more than an hour. Devices and commands: frozen sensors (value received but unchanged, adjustable delay), abnormal values (out of bounds or faulty DS18B20 probe), duplicate devices (same device identifier) and forecast of batteries soon empty based on their history.
+- “Exclude” button on more checks: unused custom widgets, empty scenarios, scenarios scheduled every minute, devices without commands or visible without a parent object, active plugins without devices (widget kept in reserve, regulation that must run every minute, container device, gateway plugin...).
 - Missing references: a number glued to text or starting with zero (hardware identifier such as `0B11002F#ID#03020#slider#00` in a dimmer's commands) is no longer mistaken for a deleted command.
 - “Exclude” button extended to disabled plugins, silent, orphan or timed-out devices, empty objects and empty views and designs (sensor that rarely changes, seasonal device, device read by the API, room prepared in advance...).
 - Scenarios and devices disabled on purpose: “Exclude” button on six checks (scenarios that can never run, that no longer run, that use disabled items, triggered by a disabled device, forgotten disabled scenarios, disabled devices). The item stays listed separately, no longer counts in the score, and can be restored in one click.
