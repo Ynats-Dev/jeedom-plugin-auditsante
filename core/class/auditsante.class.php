@@ -225,15 +225,21 @@ class auditsante extends eqLogic {
     if ($raw === null) {
       $lines[] = 'Aucun audit enregistré.';
     } else {
-      $lines[] = 'Dernier audit : ' . $raw['date'] . ' en ' . $raw['duration'] . ' s, note ' . $report['score'] . ' % (' . $report['grade'] . ')';
+      $lines[] = 'Dernier audit : ' . $raw['date'] . ' en ' . $raw['duration'] . ' s, note ' . $report['score'] . ' % (' . $report['grade'] . ')'
+        . ', ' . $report['counts']['ignored'] . ' contrôle(s) ignoré(s), hors note';
+      $lines = array_merge($lines, self::diagnosticIgnored($report));
       $lines[] = '';
       $lines[] = '=== Contrôles ===';
       foreach ($report['checks'] as $check) {
         $result = isset($raw['results'][$check['id']]) ? $raw['results'][$check['id']] : array();
-        $lines[] = sprintf('[%s] %s%s%s : %s', $check['id'], $check['status'], $check['ignored'] ? ' (ignoré)' : '',
+        $lines[] = sprintf('[%s] %s%s%s : %s', $check['id'], $check['status'], $check['ignored'] ? ' (ignoré, hors note)' : '',
           isset($result['ms']) ? ' ' . $result['ms'] . ' ms' : '', $check['detail']);
         foreach ($check['items'] as $item) {
           $lines[] = '    - ' . auditsanteTools::itemText($item);
+        }
+        // Éléments exclus par l'utilisateur : affichés sans compter dans la note
+        foreach ($check['excluded'] as $item) {
+          $lines[] = '    - [exclu] ' . auditsanteTools::itemText($item);
         }
       }
     }
@@ -253,6 +259,56 @@ class auditsante extends eqLogic {
     $step('données personnelles masquées');
     $step('terminé, ' . strlen($text) . ' octets renvoyés');
     return array('text' => $text, 'steps' => $steps);
+  }
+
+  /**
+   * Section du diagnostic sur ce que l'utilisateur a sorti de la note : contrôles ignorés (depuis quand, jusqu'à
+   * quand, par qui et pourquoi) et éléments exclus d'un contrôle (data/excluded.json). Les entrées qui ne
+   * s'appliquent plus (période terminée, contrôle inconnu de cette version) sont signalées.
+   */
+  private static function diagnosticIgnored($_report) {
+    $lines = array('', '=== Contrôles ignorés ===');
+    $definitions = auditsanteChecks::definitions();
+    $count = 0;
+    foreach ($_report['checks'] as $check) {
+      if (!$check['ignored']) {
+        continue;
+      }
+      $count++;
+      $lines[] = sprintf('[%s] %s, gravité %s, résultat %s : ignoré depuis le %s, %s%s', $check['id'], $check['title'], $check['severity'], $check['status'],
+        $check['ignoredSince'], $check['ignoredUntil'] ? 'jusqu\'au ' . $check['ignoredUntil'] : 'sans limite', ($check['comment'] !== null) ? '' : ', sans raison notée');
+      if ($check['comment'] !== null) {
+        $lines[] = '    raison : ' . str_replace("\n", ' / ', $check['comment']['text']) . ' (' . (!empty($check['comment']['by']) ? $check['comment']['by'] . ', ' : '') . (isset($check['comment']['date']) ? $check['comment']['date'] : '') . ')';
+      }
+    }
+    foreach (self::readIgnored() as $id => $entry) {
+      if (!isset($definitions[$id])) {
+        $lines[] = '[' . $id . '] contrôle inconnu de cette version, entrée ignorée conservée';
+      } elseif (self::isExpired($entry)) {
+        $lines[] = '[' . $id . '] période terminée le ' . $entry['until'] . ', réintégré au prochain passage du cron quotidien';
+      }
+    }
+    if ($count == 0 && count($lines) == 2) {
+      $lines[] = 'Aucun.';
+    }
+    $lines[] = '';
+    $lines[] = '=== Éléments exclus des contrôles ===';
+    $excluded = auditsanteStore::read('excluded');
+    $total = 0;
+    foreach (is_array($excluded) ? $excluded : array() as $id => $keys) {
+      if (!is_array($keys) || count($keys) == 0) {
+        continue;
+      }
+      $lines[] = '[' . $id . '] ' . (isset($definitions[$id]) ? $definitions[$id]['title'] : 'contrôle inconnu de cette version') . ' : ' . count($keys) . ' élément(s)';
+      foreach ($keys as $key => $entry) {
+        $total++;
+        $lines[] = '    - ' . $key . (is_array($entry) && !empty($entry['since']) ? ' (depuis le ' . $entry['since'] . (!empty($entry['by']) ? ', par ' . $entry['by'] : '') . ')' : '');
+      }
+    }
+    if ($total == 0) {
+      $lines[] = 'Aucun.';
+    }
+    return $lines;
   }
 
   /** Masque les données personnelles d'un texte destiné à être partagé. */
@@ -293,13 +349,17 @@ class auditsante extends eqLogic {
   }
 
   /** Relance un seul contrôle (après une correction) et met à jour le rapport. */
-  public static function rerunCheck($_id) {
+  public static function rerunCheck($_id, $_alsoIds = array()) {
     self::assertCheck($_id);
     if (self::getRawReport() === null) {
       throw new Exception(__('Aucun rapport : lancez d\'abord l\'audit.', __FILE__));
     }
     auditsanteIndex::reset();
-    self::mergeResults(array($_id => self::runCheck($_id)));
+    $results = array();
+    foreach (array_merge(array($_id), $_alsoIds) as $id) {
+      $results[$id] = self::runCheck($id);
+    }
+    self::mergeResults($results);
     $report = self::getReport();
     self::updateCommands($report);
     return $report;
@@ -652,7 +712,9 @@ class auditsante extends eqLogic {
       }
       return $_list;
     });
-    return self::rerunCheck($_id);
+    // Contrôle qui partage ses exclusions (plugins désactivés / équipements fantômes) : revérifié aussi
+    $linked = isset(auditsanteChecks::EXCLUDE_LINKS[$_id]) ? array(auditsanteChecks::EXCLUDE_LINKS[$_id]) : array();
+    return self::rerunCheck($_id, $linked);
   }
 
   /** Enregistre (ou supprime si vide) le commentaire d'un contrôle (nom distinct de eqLogic::setComment, méthode d'instance du core). */

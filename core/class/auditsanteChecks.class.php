@@ -125,7 +125,7 @@ class auditsanteChecks {
         'category' => 'scenarios',
         'severity' => 'high',
         'title' => __('Scénarios déclenchés par un équipement désactivé', __FILE__),
-        'description' => __('Un équipement désactivé ne remonte plus aucune valeur : les scénarios qu\'il déclenche ne se lancent plus. Jeedom ne le signale nulle part.', __FILE__),
+        'description' => __('Un équipement désactivé, ou dont le plugin est désactivé ou supprimé, ne remonte plus aucune valeur : les scénarios qu\'il déclenche ne se lancent plus. Jeedom ne le signale nulle part.', __FILE__),
         'recommendation' => __('Réactivez l\'équipement, remplacez le déclencheur par une commande d\'un équipement actif, ou désactivez le scénario s\'il n\'a plus d\'utilité. Si l\'équipement est désactivé volontairement (il se réactive selon certains événements), cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
@@ -145,7 +145,7 @@ class auditsanteChecks {
         'category' => 'scenarios',
         'severity' => 'medium',
         'title' => __('Scénarios qui utilisent des éléments désactivés', __FILE__),
-        'description' => __('Ces scénarios actifs lisent ou pilotent la commande d\'un équipement désactivé, ou lancent un scénario désactivé : ces actions n\'ont aucun effet et les conditions lisent une valeur figée.', __FILE__),
+        'description' => __('Ces scénarios actifs lisent ou pilotent la commande d\'un équipement désactivé (ou dont le plugin est désactivé ou supprimé), ou lancent un scénario désactivé : ces actions n\'ont aucun effet et les conditions lisent une valeur figée.', __FILE__),
         'recommendation' => __('Réactivez l\'élément concerné ou retirez-le du scénario. Si l\'élément est désactivé volontairement (il se réactive selon certains événements), cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
@@ -155,7 +155,7 @@ class auditsanteChecks {
         'category' => 'scenarios',
         'severity' => 'low',
         'title' => __('Scénarios qui ne se lancent plus', __FILE__),
-        'description' => __('Ces scénarios actifs ont un déclencheur ou une programmation, mais ne se sont pas lancés depuis longtemps (ou jamais). La condition de déclenchement n\'arrive peut-être plus : capteur remplacé, mode supprimé...', __FILE__),
+        'description' => __('Ces scénarios actifs ont un déclencheur ou une programmation, mais ne se sont pas lancés depuis longtemps (ou jamais). La condition de déclenchement n\'arrive peut-être plus : capteur remplacé, mode supprimé... Ceux qui ne peuvent plus du tout se lancer (déclencheur supprimé, désactivé ou sur une commande action, programmation impossible) sont signalés par leur contrôle dédié et ne sont pas repris ici.', __FILE__),
         'recommendation' => __('Vérifiez le déclencheur de chaque scénario listé. S\'il ne sert plus, désactivez-le ou supprimez-le. Le délai se règle dans la configuration du plugin. Un scénario qui ne se lance que rarement par nature (alarme intrusion, détection de fuite...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkPluginConfig,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
@@ -175,7 +175,7 @@ class auditsanteChecks {
         'category' => 'scenarios',
         'severity' => 'low',
         'title' => __('Scénarios vides', __FILE__),
-        'description' => __('Scénarios sans aucun bloc : ils se lancent pour rien ou ont été créés puis oubliés.', __FILE__),
+        'description' => __('Scénarios sans aucun bloc : ils se lancent pour rien ou ont été créés puis oubliés. Les scénarios désactivés que rien n\'utilise sont listés dans « Scénarios désactivés oubliés ».', __FILE__),
         'recommendation' => __('Complétez-les ou supprimez-les. Un scénario préparé à l\'avance ou qui ne sert que de déclencheur ou de point d\'appel : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkScenarios,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
@@ -244,8 +244,10 @@ class auditsanteChecks {
         'severity' => 'high',
         'title' => __('Équipements fantômes (plugin supprimé ou désactivé)', __FILE__),
         'description' => __('Quand un plugin est supprimé ou désactivé, ses équipements restent dans la base : ils n\'apparaissent plus nulle part, mais les scénarios, vues et designs qui les utilisent ne fonctionnent plus.', __FILE__),
-        'recommendation' => __('Réinstallez ou réactivez le plugin si vous en avez encore besoin. Sinon, remplacez ces équipements dans vos scénarios puis supprimez-les. Les équipements d\'un plugin qui n\'est plus installé peuvent être supprimés automatiquement ; pour un plugin désactivé, réactivez-le temporairement et supprimez-les depuis son interface.', __FILE__),
-        'fix' => array('type' => 'auto', 'label' => __('Supprimer les équipements des plugins non installés', __FILE__), 'confirm' => __('Les équipements des plugins qui ne sont plus installés vont être supprimés définitivement, avec leurs commandes et leur historique. Ceux des plugins désactivés ne sont pas touchés. Les scénarios, vues et designs qui les utilisaient encore afficheront une référence introuvable, avec l\'ancien nom de l\'équipement.', __FILE__)),
+        'recommendation' => __('Réinstallez ou réactivez le plugin si vous en avez encore besoin. Sinon, remplacez ces équipements dans vos scénarios puis supprimez-les. Les équipements d\'un plugin qui n\'est plus installé peuvent être supprimés automatiquement ; pour un plugin désactivé, réactivez-le temporairement et supprimez-les depuis son interface. Un plugin désactivé volontairement (plugin saisonnier...) : cliquez sur « Exclure », ici ou dans « Plugins désactivés ». Ces équipements ne sont pas repris dans les autres contrôles des équipements et des commandes.', __FILE__),
+        'fix' => array('type' => 'auto', 'label' => __('Supprimer les équipements des plugins non installés', __FILE__), 'confirm' => __('Les équipements des plugins qui ne sont plus installés vont être supprimés définitivement, avec leurs commandes et leur historique. Ceux des plugins désactivés et ceux des plugins exclus de l\'audit ne sont pas touchés. Les scénarios, vues et designs qui les utilisaient encore afficheront une référence introuvable, avec l\'ancien nom de l\'équipement.', __FILE__)),
+        // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
+        'exclude' => 'voluntary',
       ),
       'eq_timeout' => array(
         'category' => 'equipments',
@@ -309,7 +311,7 @@ class auditsanteChecks {
         'category' => 'equipments',
         'severity' => 'low',
         'title' => __('Équipements sans commande', __FILE__),
-        'description' => __('Équipements qui n\'ont aucune commande : création inachevée, inclusion ratée ou reste d\'un ancien appareil.', __FILE__),
+        'description' => __('Équipements actifs qui n\'ont aucune commande : création inachevée, inclusion ratée ou reste d\'un ancien appareil. Les équipements désactivés sont listés dans « Équipements désactivés ».', __FILE__),
         'recommendation' => __('Terminez leur configuration (souvent : sauvegarder l\'équipement ou relancer la synchronisation du plugin) ou supprimez-les. Un équipement qui n\'a pas besoin de commande (conteneur, configuration d\'un plugin...) : cliquez sur « Exclure ».', __FILE__),
         'fix' => null,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
@@ -329,7 +331,7 @@ class auditsanteChecks {
         'category' => 'equipments',
         'severity' => 'info',
         'title' => __('Piles bientôt vides', __FILE__),
-        'description' => __('D\'après l\'historique de leur niveau de pile, ces équipements atteindront le seuil critique dans les trois mois. Seules les commandes de batterie historisées (type générique Batterie) sont analysées ; un remplacement de pile remet le calcul à zéro.', __FILE__),
+        'description' => __('D\'après l\'historique de leur niveau de pile, ces équipements atteindront le seuil critique dans les trois mois. Seules les commandes de batterie historisées (type générique Batterie) et mises à jour depuis moins de deux semaines sont analysées ; un remplacement de pile remet le calcul à zéro.', __FILE__),
         'recommendation' => __('Prévoyez les piles. Pour suivre plus d\'équipements, historisez leur commande de batterie.', __FILE__),
         'fix' => array('type' => 'link', 'label' => __('Analyse des batteries', __FILE__), 'url' => 'index.php?v=d&p=eqAnalyse'),
       ),
@@ -401,7 +403,7 @@ class auditsanteChecks {
         'category' => 'interface',
         'severity' => 'low',
         'title' => __('Objets vides', __FILE__),
-        'description' => __('Objets (pièces) sans équipement, sans objet enfant et sans résumé : ils encombrent le dashboard et les listes de choix.', __FILE__),
+        'description' => __('Objets (pièces) sans équipement, sans scénario affiché, sans objet enfant et sans résumé : ils encombrent le dashboard et les listes de choix.', __FILE__),
         'recommendation' => __('Supprimez-les ou rangez-y les équipements concernés. Un objet préparé à l\'avance ou qui ne sert qu\'à regrouper : cliquez sur « Exclure ».', __FILE__),
         'fix' => $linkObjects,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
@@ -458,7 +460,7 @@ class auditsanteChecks {
         'severity' => 'low',
         'title' => __('Plugins désactivés', __FILE__),
         'description' => __('Un plugin désactivé reste installé : il occupe de la place, apparaît dans le centre de mises à jour et ses équipements deviennent des fantômes.', __FILE__),
-        'recommendation' => __('Supprimez les plugins dont vous ne vous servez plus, après avoir supprimé leurs équipements. Ceux que vous gardez désactivés volontairement (plugin saisonnier, en attente de réutilisation...) : cliquez sur « Exclure ».', __FILE__),
+        'recommendation' => __('Supprimez les plugins dont vous ne vous servez plus, après avoir supprimé leurs équipements. Ceux que vous gardez désactivés volontairement (plugin saisonnier, en attente de réutilisation...) : cliquez sur « Exclure », ce qui les exclut aussi des « Équipements fantômes ».', __FILE__),
         'fix' => $linkPlugins,
         // Éléments que l'utilisateur peut marquer comme voulus : affichés à part, plus comptés dans la note
         'exclude' => 'voluntary',
@@ -867,6 +869,42 @@ class auditsanteChecks {
     return $_eqLogic['eqType_name'] == 'auditsante';
   }
 
+  /**
+   * Équipement fantôme : son plugin est désactivé ou n'est plus installé. Il est signalé par « Équipements fantômes »
+   * et n'est pas repris dans les autres contrôles des équipements et des commandes, où il compterait plusieurs fois
+   * (muet, en timeout, sans objet...) pour une seule cause.
+   */
+  private static function isGhost($_eqLogic) {
+    $plugins = auditsanteIndex::plugins();
+    $type = $_eqLogic['eqType_name'];
+    return !isset($plugins[$type]) || !$plugins[$type]['active'];
+  }
+
+  /**
+   * Pourquoi un équipement ne remonte plus rien : chaîne vide s'il fonctionne (ou s'il n'existe pas : cas des
+   * références cassées), « désactivé », ou « plugin xxx inactif » si son plugin est désactivé ou supprimé.
+   */
+  private static function eqInactive($_eqLogicId) {
+    $eqLogics = auditsanteIndex::eqLogics();
+    if (!isset($eqLogics[$_eqLogicId])) {
+      return '';
+    }
+    if ($eqLogics[$_eqLogicId]['isEnable'] != 1) {
+      return __('désactivé', __FILE__);
+    }
+    if (self::isGhost($eqLogics[$_eqLogicId])) {
+      return sprintf(__('plugin %s inactif', __FILE__), $eqLogics[$_eqLogicId]['eqType_name']);
+    }
+    return '';
+  }
+
+  /** Nom d'une commande d'un équipement inactif, avec la cause si c'est son plugin (« [Salon][Lampe][Etat] (plugin zwave inactif) »). */
+  private static function inactiveCmdName($_cmdId, $_eqLogicId) {
+    $eqLogics = auditsanteIndex::eqLogics();
+    $ghost = isset($eqLogics[$_eqLogicId]) && $eqLogics[$_eqLogicId]['isEnable'] == 1;
+    return auditsanteIndex::cmdName($_cmdId) . ($ghost ? ' (' . self::eqInactive($_eqLogicId) . ')' : '');
+  }
+
   /* ************************************************************************************ */
   /*                                   Références cassées                                 */
   /* ************************************************************************************ */
@@ -897,9 +935,13 @@ class auditsanteChecks {
 
   private static function check_scenario_errors() {
     $items = array();
+    $active = 0;
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if ($scenario->getState() != 'error') {
         continue;
+      }
+      if ($scenario->getIsActive() == 1) {
+        $active++;
       }
       $items[] = self::item(auditsanteIndex::scenarioName($id) . ' : ' . self::lastLaunch($scenario)
         . ($scenario->getIsActive() == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::scenarioUrl($id));
@@ -907,12 +949,13 @@ class auditsanteChecks {
     if (count($items) == 0) {
       return self::pass(__('Aucun scénario en erreur.', __FILE__));
     }
-    return self::fail(sprintf(__('%d scénario(s) en erreur.', __FILE__), count($items)), $items);
+    // Un scénario désactivé ne se relance plus : son erreur est ancienne, à vérifier seulement
+    $detail = sprintf(__('%d scénario(s) en erreur, dont %d actif(s).', __FILE__), count($items), $active);
+    return ($active > 0) ? self::fail($detail, $items) : self::warn($detail, $items);
   }
 
   private static function check_scenario_dead_triggers() {
     $cmds = auditsanteIndex::cmds();
-    $eqLogics = auditsanteIndex::eqLogics();
     $keys = self::excludedKeys('scenario_dead_triggers');
     $voluntary = array();
     $items = array();
@@ -934,8 +977,8 @@ class auditsanteChecks {
           continue; // Signalé par « Scénarios qui utilisent des éléments supprimés »
         }
         $eqLogicId = $cmds[$cmdId]['eqLogic_id'];
-        if (isset($eqLogics[$eqLogicId]) && $eqLogics[$eqLogicId]['isEnable'] != 1) {
-          $disabled[] = auditsanteIndex::cmdName($cmdId);
+        if (self::eqInactive($eqLogicId) !== '') {
+          $disabled[] = self::inactiveCmdName($cmdId, $eqLogicId);
           continue;
         }
         $valid++;
@@ -1008,13 +1051,14 @@ class auditsanteChecks {
           continue;
         }
         $eqLogicId = $cmds[$cmdId]['eqLogic_id'];
-        if (isset($eqLogics[$eqLogicId]) && $eqLogics[$eqLogicId]['isEnable'] != 1) {
-          $found[] = auditsanteIndex::cmdName($cmdId);
+        if (self::eqInactive($eqLogicId) !== '') {
+          $found[] = self::inactiveCmdName($cmdId, $eqLogicId);
         }
       }
       foreach ($refs['eqLogic'] as $eqLogicId) {
-        if (isset($eqLogics[$eqLogicId]) && $eqLogics[$eqLogicId]['isEnable'] != 1) {
-          $found[] = auditsanteIndex::eqLogicName($eqLogicId);
+        $reason = self::eqInactive($eqLogicId);
+        if ($reason !== '') {
+          $found[] = auditsanteIndex::eqLogicName($eqLogicId) . ($eqLogics[$eqLogicId]['isEnable'] == 1 ? ' (' . $reason . ')' : '');
         }
       }
       foreach ($refs['scenario'] as $scenarioId) {
@@ -1041,12 +1085,18 @@ class auditsanteChecks {
     $keys = self::excludedKeys('scenario_stale');
     $voluntary = array();
     $items = array();
+    $cannot = 0;
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if ($scenario->getIsActive() != 1 || !auditsanteIndex::scenarioHasAutoStart($scenario)) {
         continue;
       }
       $since = auditsanteTools::daysSince($scenario->getLastLaunch());
       if ($since !== null && $since < $days) {
+        continue;
+      }
+      // Ne peut plus se lancer du tout : signalé avec sa cause par un autre contrôle, pas compté deux fois
+      if (self::scenarioCannotStart($scenario)) {
+        $cannot++;
         continue;
       }
       $item = self::item(auditsanteIndex::scenarioName($id) . ' : ' . ($since === null
@@ -1056,10 +1106,11 @@ class auditsanteChecks {
         $items[] = $item;
       }
     }
+    $cannotDetail = ($cannot > 0) ? ' ' . sprintf(__('%d scénario(s) qui ne peuvent plus se lancer sont signalés avec leur cause dans les contrôles dédiés.', __FILE__), $cannot) : '';
     if (count($items) == 0) {
-      return self::withVoluntary(self::pass(sprintf(__('Tous les scénarios actifs se sont lancés depuis moins de %d jours.', __FILE__), $days)), $voluntary);
+      return self::withVoluntary(self::pass(sprintf(__('Tous les scénarios actifs se sont lancés depuis moins de %d jours.', __FILE__), $days) . $cannotDetail), $voluntary);
     }
-    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) actif(s) non lancé(s) depuis plus de %d jours.', __FILE__), count($items), $days), $items), $voluntary);
+    return self::withVoluntary(self::warn(sprintf(__('%d scénario(s) actif(s) non lancé(s) depuis plus de %d jours.', __FILE__), count($items), $days) . $cannotDetail, $items), $voluntary);
   }
 
   private static function check_scenario_inactive() {
@@ -1088,6 +1139,10 @@ class auditsanteChecks {
     $items = array();
     foreach (auditsanteIndex::scenarios() as $id => $scenario) {
       if (!empty($content['elementCount'][$id])) {
+        continue;
+      }
+      // Désactivé et utilisé nulle part : déjà dans « Scénarios désactivés oubliés »
+      if ($scenario->getIsActive() != 1 && count(auditsanteIndex::usersOf('scenario', $id)) == 0) {
         continue;
       }
       $item = self::item(auditsanteIndex::scenarioName($id) . ($scenario->getIsActive() == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::scenarioUrl($id));
@@ -1381,6 +1436,32 @@ class auditsanteChecks {
     return '';
   }
 
+  /**
+   * Vrai si un scénario qui a un déclencheur ou une programmation ne peut en réalité jamais se lancer tout seul :
+   * chaque déclencheur vise une commande supprimée, une commande action ou un équipement inactif, et chaque
+   * programmation est invalide ou passée. Ces causes ont chacune leur contrôle.
+   */
+  private static function scenarioCannotStart($_scenario) {
+    $cmds = auditsanteIndex::cmds();
+    foreach (auditsanteIndex::activeTriggers($_scenario) as $trigger) {
+      if (!preg_match('/^#(\d+)#$/', $trigger, $match)) {
+        return false; // #start#, #variable(...)#, #genericType(...)#... : toujours valables
+      }
+      $cmdId = (int) $match[1];
+      if (isset($cmds[$cmdId]) && $cmds[$cmdId]['type'] != 'action' && self::eqInactive($cmds[$cmdId]['eqLogic_id']) === '') {
+        return false;
+      }
+    }
+    if (in_array($_scenario->getMode(), array('schedule', 'all'))) {
+      foreach (auditsanteIndex::scenarioSchedules($_scenario) as $schedule) {
+        if (self::scheduleProblem($schedule) === '') {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   private static function check_scenario_bad_schedule() {
     $keys = self::excludedKeys('scenario_bad_schedule');
     $voluntary = array();
@@ -1513,13 +1594,14 @@ class auditsanteChecks {
     if (count($byPlugin) == 0) {
       return self::pass(__('Tous les équipements appartiennent à un plugin actif.', __FILE__));
     }
+    $keys = self::excludedKeys('eq_plugin_missing');
+    $voluntary = array();
     $items = array();
     $missing = false;
     $total = 0;
+    $pluginCount = 0;
     foreach ($byPlugin as $type => $ids) {
       $installed = isset($plugins[$type]);
-      $missing = $missing || !$installed;
-      $total += count($ids);
       $names = array_map(array('auditsanteIndex', 'eqLogicName'), array_slice($ids, 0, 5));
       $used = 0;
       foreach ($ids as $id) {
@@ -1527,13 +1609,23 @@ class auditsanteChecks {
           $used++;
         }
       }
-      $items[] = self::item(sprintf(__('Plugin %s (%s) : %d équipement(s), dont %d encore utilisé(s) ailleurs', __FILE__), $type,
+      $item = self::item(sprintf(__('Plugin %s (%s) : %d équipement(s), dont %d encore utilisé(s) ailleurs', __FILE__), $type,
         $installed ? __('désactivé', __FILE__) : __('non installé', __FILE__), count($ids), $used)
         . ' - ' . implode(', ', $names) . (count($ids) > 5 ? '...' : ''), $installed ? 'index.php?v=d&p=plugin&id=' . urlencode($type) : null);
+      if (self::isVoluntaryLinked($item, 'plugin:' . $type, 'eq_plugin_missing', $keys, $voluntary)) {
+        continue;
+      }
+      $missing = $missing || !$installed;
+      $total += count($ids);
+      $pluginCount++;
+      $items[] = $item;
     }
-    $detail = sprintf(__('%d équipement(s) de %d plugin(s) supprimé(s) ou désactivé(s).', __FILE__), $total, count($byPlugin));
+    if (count($items) == 0) {
+      return self::noFix(self::withVoluntary(self::pass(__('Aucun équipement fantôme à signaler.', __FILE__)), $voluntary));
+    }
+    $detail = sprintf(__('%d équipement(s) de %d plugin(s) supprimé(s) ou désactivé(s).', __FILE__), $total, $pluginCount);
     // Correction automatique réservée aux plugins non installés : un plugin désactivé peut être réactivé
-    return $missing ? self::fail($detail, $items) : self::noFix(self::warn($detail, $items));
+    return self::withVoluntary($missing ? self::fail($detail, $items) : self::noFix(self::warn($detail, $items)), $voluntary);
   }
 
   private static function fix_eq_plugin_missing() {
@@ -1541,8 +1633,8 @@ class auditsanteChecks {
     $count = 0;
     $errors = 0;
     foreach (self::ghostEqLogics() as $type => $ids) {
-      // Plugin installé (désactivé), ou classe chargée par un autre plugin : pas touché
-      if (isset($plugins[$type]) || $type == 'auditsante' || class_exists($type, false)) {
+      // Plugin installé (désactivé), exclu de l'audit, ou classe chargée par un autre plugin : pas touché
+      if (isset($plugins[$type]) || $type == 'auditsante' || class_exists($type, false) || self::isExcludedLinked('plugin:' . $type, 'eq_plugin_missing')) {
         continue;
       }
       foreach ($ids as $id) {
@@ -1573,7 +1665,7 @@ class auditsanteChecks {
     $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
-      if ($eqLogic['isEnable'] != 1 || self::eqStatus($eqLogic, 'timeout', 0) != 1) {
+      if ($eqLogic['isEnable'] != 1 || self::isGhost($eqLogic) || self::eqStatus($eqLogic, 'timeout', 0) != 1) {
         continue;
       }
       $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ') : '
@@ -1596,7 +1688,7 @@ class auditsanteChecks {
     $levels = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       $battery = self::eqStatus($eqLogic, 'battery');
-      if ($eqLogic['isEnable'] != 1 || $battery === null || !is_numeric($battery)) {
+      if ($eqLogic['isEnable'] != 1 || self::isGhost($eqLogic) || $battery === null || !is_numeric($battery)) {
         continue;
       }
       $eqDanger = (int) self::configuration($eqLogic, 'battery_danger_threshold', $danger);
@@ -1632,7 +1724,7 @@ class auditsanteChecks {
     $items = array();
     $ages = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
-      if ($eqLogic['isEnable'] != 1 || self::isSelf($eqLogic) || (int) $eqLogic['timeout'] > 0 || self::eqStatus($eqLogic, 'timeout', 0) == 1) {
+      if ($eqLogic['isEnable'] != 1 || self::isSelf($eqLogic) || self::isGhost($eqLogic) || (int) $eqLogic['timeout'] > 0 || self::eqStatus($eqLogic, 'timeout', 0) == 1) {
         continue;
       }
       $byEq = auditsanteIndex::cmdsByEqLogic();
@@ -1681,7 +1773,7 @@ class auditsanteChecks {
     $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
-      if ($eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] == 1 || self::isSelf($eqLogic)) {
+      if ($eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] == 1 || self::isSelf($eqLogic) || self::isGhost($eqLogic)) {
         continue;
       }
       $historized = false;
@@ -1710,7 +1802,7 @@ class auditsanteChecks {
     $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
-      if ($eqLogic['isEnable'] == 1) {
+      if ($eqLogic['isEnable'] == 1 || self::isGhost($eqLogic)) {
         continue;
       }
       $users = auditsanteIndex::externalUsersOfEqLogic($id);
@@ -1732,7 +1824,7 @@ class auditsanteChecks {
     $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
-      if ($eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] != 1 || self::isSelf($eqLogic) || ($eqLogic['object_id'] !== null && isset($objects[$eqLogic['object_id']]))) {
+      if ($eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] != 1 || self::isSelf($eqLogic) || self::isGhost($eqLogic) || ($eqLogic['object_id'] !== null && isset($objects[$eqLogic['object_id']]))) {
         continue;
       }
       $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')', auditsanteIndex::eqLogicUrl($id));
@@ -1752,25 +1844,26 @@ class auditsanteChecks {
     $voluntary = array();
     $items = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
-      if (!empty($byEq[$id]) || self::isSelf($eqLogic)) {
+      // Désactivé : déjà dans « Équipements désactivés » ; plugin inactif : « Équipements fantômes »
+      if (!empty($byEq[$id]) || $eqLogic['isEnable'] != 1 || self::isSelf($eqLogic) || self::isGhost($eqLogic)) {
         continue;
       }
-      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')' . ($eqLogic['isEnable'] == 1 ? '' : ' (' . __('désactivé', __FILE__) . ')'), auditsanteIndex::eqLogicUrl($id));
+      $item = self::item(auditsanteIndex::eqLogicName($id) . ' (' . $eqLogic['eqType_name'] . ')', auditsanteIndex::eqLogicUrl($id));
       if (!self::isVoluntary($item, 'eqLogic:' . $id, $keys, $voluntary)) {
         $items[] = $item;
       }
     }
     if (count($items) == 0) {
-      return self::withVoluntary(self::pass(__('Tous les équipements ont au moins une commande.', __FILE__)), $voluntary);
+      return self::withVoluntary(self::pass(__('Tous les équipements actifs ont au moins une commande.', __FILE__)), $voluntary);
     }
-    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) sans commande.', __FILE__), count($items)), $items), $voluntary);
+    return self::withVoluntary(self::warn(sprintf(__('%d équipement(s) actif(s) sans commande.', __FILE__), count($items)), $items), $voluntary);
   }
 
   private static function check_eq_duplicate() {
     $groups = array();
     foreach (auditsanteIndex::eqLogics() as $id => $eqLogic) {
       $logicalId = trim((string) $eqLogic['logicalId']);
-      if ($logicalId === '' || self::isSelf($eqLogic)) {
+      if ($logicalId === '' || self::isSelf($eqLogic) || self::isGhost($eqLogic)) {
         continue;
       }
       $groups[$eqLogic['eqType_name'] . "\n" . $logicalId][] = $id;
@@ -1802,6 +1895,8 @@ class auditsanteChecks {
   /** Horizon de prévision des piles (jours) et durée minimale d'historique pour un calcul fiable (jours) */
   const BATTERY_HORIZON = 90;
   const BATTERY_MIN_SPAN = 14;
+  /** Âge maximal du dernier relevé de pile historisé (jours) : au-delà, l'équipement ne remonte plus et la prévision serait fausse */
+  const BATTERY_MAX_AGE = 14;
 
   /**
    * Pente du niveau de pile en points par jour (régression linéaire) depuis le dernier remplacement,
@@ -1841,7 +1936,7 @@ class auditsanteChecks {
     $ids = array();
     foreach (auditsanteIndex::cmds() as $id => $cmd) {
       if ($cmd['type'] == 'info' && $cmd['generic_type'] == 'BATTERY' && $cmd['isHistorized'] == 1
-        && isset($eqLogics[$cmd['eqLogic_id']]) && $eqLogics[$cmd['eqLogic_id']]['isEnable'] == 1) {
+        && isset($eqLogics[$cmd['eqLogic_id']]) && $eqLogics[$cmd['eqLogic_id']]['isEnable'] == 1 && !self::isGhost($eqLogics[$cmd['eqLogic_id']])) {
         $ids[] = (int) $id;
       }
     }
@@ -1864,15 +1959,25 @@ class auditsanteChecks {
     $cmds = auditsanteIndex::cmds();
     $items = array();
     $remaining = array();
+    $stale = 0;
     foreach ($series as $cmdId => $points) {
       ksort($points);
+      // Dernier relevé trop ancien : l'équipement ne remonte plus (timeout, équipement muet), pas de prévision
+      $lastTime = max(array_keys($points));
+      $age = (time() - $lastTime) / 86400;
+      if ($age > self::BATTERY_MAX_AGE) {
+        $stale++;
+        continue;
+      }
       $slope = self::batterySlope($points);
       if ($slope === null || $slope >= 0) {
         continue;
       }
       $eqLogicId = $cmds[$cmdId]['eqLogic_id'];
       $threshold = (int) self::configuration($eqLogics[$eqLogicId], 'battery_danger_threshold', $danger);
-      $level = end($points);
+      // Niveau actuel connu de Jeedom si possible, sinon dernier relevé prolongé jusqu'à aujourd'hui par la pente
+      $current = self::eqStatus($eqLogics[$eqLogicId], 'battery');
+      $level = is_numeric($current) ? (float) $current : end($points) + $slope * $age;
       if ($level <= $threshold) {
         continue; // Déjà sous le seuil critique : contrôle « Piles faibles »
       }
@@ -1885,15 +1990,16 @@ class auditsanteChecks {
         . sprintf(__('%d %% aujourd\'hui, seuil critique (%d %%) dans environ %d jours', __FILE__), round($level), $threshold, $days)
         . ' (' . sprintf(__('baisse de %s point(s) par semaine', __FILE__), str_replace('.', ',', (string) round(-$slope * 7, 1))) . ')', auditsanteIndex::eqLogicUrl($eqLogicId));
     }
+    $staleDetail = ($stale > 0) ? ' ' . sprintf(__('%d commande(s) sans relevé depuis plus de %d jours ne sont pas prévues.', __FILE__), $stale, self::BATTERY_MAX_AGE) : '';
     if (count($items) == 0) {
-      return self::pass(sprintf(__('Aucune pile n\'atteindra le seuil critique dans les %d prochains jours (%d commande(s) de batterie suivie(s)).', __FILE__), self::BATTERY_HORIZON, count($ids)));
+      return self::pass(sprintf(__('Aucune pile n\'atteindra le seuil critique dans les %d prochains jours (%d commande(s) de batterie suivie(s)).', __FILE__), self::BATTERY_HORIZON, count($ids)) . $staleDetail);
     }
     asort($remaining);
     $sorted = array();
     foreach (array_keys($remaining) as $id) {
       $sorted[] = $items[$id];
     }
-    return self::info(sprintf(__('%d pile(s) atteindront le seuil critique dans les %d prochains jours.', __FILE__), count($sorted), self::BATTERY_HORIZON), $sorted);
+    return self::info(sprintf(__('%d pile(s) atteindront le seuil critique dans les %d prochains jours.', __FILE__), count($sorted), self::BATTERY_HORIZON) . $staleDetail, $sorted);
   }
 
   /* ************************************************************************************ */
@@ -1980,19 +2086,20 @@ class auditsanteChecks {
     $cmds = auditsanteIndex::cmds();
     $eqLogics = auditsanteIndex::eqLogics();
     $items = array();
+    // Total des deux tables par commande, classé sur la somme : une commande moyenne dans chaque table mais lourde
+    // au total n'échappe pas au classement. Les commandes supprimées (contrôle dédié) sont écartées ensuite.
     $counts = array();
-    foreach (array('history', 'historyArch') as $table) {
-      foreach (self::query('SELECT cmd_id, COUNT(*) AS n FROM ' . $table . ' GROUP BY cmd_id ORDER BY n DESC LIMIT 15') as $row) {
-        $counts[$row['cmd_id']] = (isset($counts[$row['cmd_id']]) ? $counts[$row['cmd_id']] : 0) + (int) $row['n'];
+    foreach (self::query('SELECT cmd_id, SUM(n) AS n FROM ('
+      . 'SELECT cmd_id, COUNT(*) AS n FROM history GROUP BY cmd_id '
+      . 'UNION ALL SELECT cmd_id, COUNT(*) AS n FROM historyArch GROUP BY cmd_id'
+      . ') t GROUP BY cmd_id ORDER BY n DESC LIMIT 50') as $row) {
+      if (isset($cmds[$row['cmd_id']])) {
+        $counts[$row['cmd_id']] = (int) $row['n'];
       }
     }
-    arsort($counts);
     $total = self::query('SELECT (SELECT COUNT(*) FROM history) + (SELECT COUNT(*) FROM historyArch) AS n');
     $globalPurge = config::byKey('historyPurge', 'core', '');
     foreach (array_slice($counts, 0, 10, true) as $cmdId => $count) {
-      if (!isset($cmds[$cmdId])) {
-        continue; // Historique orphelin : contrôle dédié
-      }
       $purge = self::configuration($cmds[$cmdId], 'historyPurge', '');
       $purge = ($purge === '') ? (($globalPurge == '' || $globalPurge == 'never') ? __('jamais', __FILE__) : $globalPurge) : (($purge == 'never') ? __('jamais', __FILE__) : $purge);
       $items[] = self::item(auditsanteIndex::cmdName($cmdId) . ' : ' . sprintf(__('%s valeur(s), purge : %s', __FILE__), auditsanteTools::formatNumber($count), $purge), auditsanteIndex::cmdUrl($cmdId));
@@ -2019,7 +2126,7 @@ class auditsanteChecks {
     $byPlugin = array();
     $total = 0;
     foreach (auditsanteIndex::cmds() as $id => $cmd) {
-      if (!isset($eqLogics[$cmd['eqLogic_id']]) || $eqLogics[$cmd['eqLogic_id']]['isEnable'] != 1) {
+      if (!isset($eqLogics[$cmd['eqLogic_id']]) || $eqLogics[$cmd['eqLogic_id']]['isEnable'] != 1 || self::isGhost($eqLogics[$cmd['eqLogic_id']])) {
         continue;
       }
       if ($cmd['isVisible'] == 1 || $cmd['isHistorized'] == 1 || !empty($usedBy['cmd'][$id])) {
@@ -2046,7 +2153,7 @@ class auditsanteChecks {
     $total = 0;
     foreach (auditsanteIndex::cmds() as $cmd) {
       $eqLogic = isset($eqLogics[$cmd['eqLogic_id']]) ? $eqLogics[$cmd['eqLogic_id']] : null;
-      if ($eqLogic === null || $eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] != 1 || $cmd['isVisible'] != 1 || self::isSelf($eqLogic)) {
+      if ($eqLogic === null || $eqLogic['isEnable'] != 1 || $eqLogic['isVisible'] != 1 || $cmd['isVisible'] != 1 || self::isSelf($eqLogic) || self::isGhost($eqLogic)) {
         continue;
       }
       if (trim((string) $cmd['generic_type']) !== '') {
@@ -2080,13 +2187,13 @@ class auditsanteChecks {
     );
   }
 
-  /** Commandes info numériques d'équipements actifs (hors plugin lui-même) : id => ligne */
+  /** Commandes info numériques d'équipements actifs dont le plugin est actif (hors plugin lui-même) : id => ligne */
   private static function activeNumericInfos() {
     $eqLogics = auditsanteIndex::eqLogics();
     $return = array();
     foreach (auditsanteIndex::cmds() as $id => $cmd) {
       $eqLogic = isset($eqLogics[$cmd['eqLogic_id']]) ? $eqLogics[$cmd['eqLogic_id']] : null;
-      if ($cmd['type'] == 'info' && $cmd['subType'] == 'numeric' && $eqLogic !== null && $eqLogic['isEnable'] == 1 && !self::isSelf($eqLogic)) {
+      if ($cmd['type'] == 'info' && $cmd['subType'] == 'numeric' && $eqLogic !== null && $eqLogic['isEnable'] == 1 && !self::isSelf($eqLogic) && !self::isGhost($eqLogic)) {
         $return[$id] = $cmd;
       }
     }
@@ -2186,6 +2293,12 @@ class auditsanteChecks {
     foreach (auditsanteIndex::eqLogics() as $eqLogic) {
       if ($eqLogic['object_id'] !== null) {
         $hasEq[$eqLogic['object_id']] = true;
+      }
+    }
+    // Scénario affiché sur le dashboard de l'objet : l'objet sert à le lancer
+    foreach (auditsanteIndex::scenarios() as $scenario) {
+      if ($scenario->getObject_id() != '' && $scenario->getIsVisible() == 1) {
+        $hasEq[$scenario->getObject_id()] = true;
       }
     }
     $hasChild = array();
@@ -2389,7 +2502,7 @@ class auditsanteChecks {
         continue;
       }
       $item = self::item($info['name'] . ' (' . $id . ') : ' . sprintf(__('%d équipement(s)', __FILE__), isset($counts[$id]) ? $counts[$id] : 0), 'index.php?v=d&p=plugin&id=' . urlencode($id));
-      if (!self::isVoluntary($item, 'plugin:' . $id, $keys, $voluntary)) {
+      if (!self::isVoluntaryLinked($item, 'plugin:' . $id, 'plugin_disabled', $keys, $voluntary)) {
         $items[] = $item;
       }
     }
@@ -2564,6 +2677,36 @@ class auditsanteChecks {
     }
     $_voluntary[] = $_item;
     return true;
+  }
+
+  /** Contrôles qui partagent leurs exclusions (même clé plugin:<id>) : exclure un plugin dans l'un l'exclut aussi de l'autre. */
+  const EXCLUDE_LINKS = array('plugin_disabled' => 'eq_plugin_missing', 'eq_plugin_missing' => 'plugin_disabled');
+
+  /**
+   * Comme isVoluntary(), en tenant compte aussi des exclusions du contrôle lié (EXCLUDE_LINKS). Un élément exclu
+   * dans l'autre contrôle passe à part sans bouton (il se réintègre là où il a été exclu), avec la mention du contrôle.
+   */
+  private static function isVoluntaryLinked(&$_item, $_key, $_id, $_keys, &$_voluntary) {
+    if (self::isVoluntary($_item, $_key, $_keys, $_voluntary)) {
+      return true;
+    }
+    $linked = self::EXCLUDE_LINKS[$_id];
+    $linkedKeys = self::excludedKeys($linked);
+    if (!isset($linkedKeys[$_key])) {
+      return false;
+    }
+    $definitions = self::definitions();
+    unset($_item['exclude']);
+    $_item['text'] .= ' - ' . sprintf(__('exclu dans « %s »', __FILE__), $definitions[$linked]['title']);
+    $_voluntary[] = $_item;
+    return true;
+  }
+
+  /** Vrai si l'élément (clé plugin:<id>...) est exclu de ce contrôle ou du contrôle lié. */
+  private static function isExcludedLinked($_key, $_id) {
+    $own = self::excludedKeys($_id);
+    $linked = self::excludedKeys(self::EXCLUDE_LINKS[$_id]);
+    return isset($own[$_key]) || isset($linked[$_key]);
   }
 
   /** Ajoute au résultat les éléments marqués comme voulus, et leur nombre au détail. */
